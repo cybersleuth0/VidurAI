@@ -77,4 +77,35 @@ void main() {
       isTrue,
     );
   });
+
+  test(
+    'listing-only: mfg date and batch are "Check on the pack", not missing',
+    () {
+      final e = _sample('oats').first;
+      e['source_type'] = 'listing';
+      (e['fields'] as Map)['mfg_date'] = null;
+      (e['fields'] as Map)['batch_no'] = null;
+      bool gone(Map r) => !has(
+        r,
+        'issues',
+        (i) =>
+            i['title'] == 'Making or packing date not shown' ||
+            i['title'] == 'No batch number',
+      );
+      final r = engine.evaluate([e]);
+      expect(gone(r), isTrue);
+      for (final k in ['mfg_date', 'batch_no']) {
+        expect(
+          has(
+            r,
+            'facts',
+            (f) => f['key'] == k && f['value'] == 'Check on the pack',
+          ),
+          isTrue,
+        );
+      }
+      e['source_type'] = 'pack';
+      expect(gone(engine.evaluate([e])), isFalse);
+    },
+  );
 }

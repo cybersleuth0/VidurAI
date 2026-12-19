@@ -40,6 +40,24 @@ class _LabelGemini implements GeminiService {
     };
   }
 
+  String? pageText;
+  bool nullMrp = false;
+  @override
+  Future<Map<String, dynamic>> extractText(
+    String text, {
+    required String sourceLabel,
+    required String sourceType,
+  }) async {
+    pageText = text;
+    final e = await extract(
+      Uint8List(0),
+      sourceLabel: sourceLabel,
+      sourceType: sourceType,
+    );
+    if (nullMrp) (e['fields'] as Map)['mrp'] = null;
+    return e;
+  }
+
   @override
   dynamic noSuchMethod(Invocation i) => fail('unexpected call');
 }
@@ -166,8 +184,48 @@ void main() {
 
   test('link with no usable query -> LinkUnreadableException', () {
     expect(
-      ProductRepository(research: _NoResearch(), webResearch: true).checkLink('hello'),
+      ProductRepository(
+        research: _NoResearch(),
+        webResearch: true,
+      ).checkLink('hello'),
       throwsA(isA<LinkUnreadableException>()),
     );
   });
+
+  test('page text -> extraction with _text_chars, no ML Kit gate', () async {
+    final g = _LabelGemini();
+    final repo = ProductRepository(gemini: g, textCheck: _NoText());
+    final e = await repo.extractPageText(
+      'Oats 1 kg ₹180',
+      sourceLabel: 'Page read 1',
+      sourceType: 'listing',
+    );
+    expect(g.pageText, 'Oats 1 kg ₹180');
+    expect(e['_text_chars'], 14);
+    expect(e['source_label'], 'Page read 1');
+  });
+
+  test(
+    'page text: null mrp filled from price bar; existing mrp kept',
+    () async {
+      const t = 'Noodles\n₹67.5/100 g\n₹1,150.50\nInclusive of all taxes';
+      final g = _LabelGemini()..nullMrp = true;
+      final repo = ProductRepository(gemini: g, textCheck: _NoText());
+      final e = await repo.extractPageText(
+        t,
+        sourceLabel: 'x',
+        sourceType: 'l',
+      );
+      expect((e['fields'] as Map)['mrp'], 1150.5);
+      expect((e['fields'] as Map)['unit_sale_price'], '₹67.5/100 g');
+      g.nullMrp = false;
+      final k = await repo.extractPageText(
+        t,
+        sourceLabel: 'x',
+        sourceType: 'l',
+      );
+      expect((k['fields'] as Map)['mrp'], isNot(1150.5));
+      expect((k['fields'] as Map)['mrp'], isNotNull);
+    },
+  );
 }

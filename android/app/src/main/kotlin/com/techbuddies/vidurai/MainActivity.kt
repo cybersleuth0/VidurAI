@@ -32,6 +32,15 @@ class MainActivity : FlutterActivity() {
                     stopService(Intent(this, BubbleService::class.java))
                     result.success(null)
                 }
+                "isReaderOn" -> result.success(ReaderService.isOurComponentEnabled(this))
+                "openReaderSettings" -> {
+                    startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+                    result.success(null)
+                }
+                "openAppInfo" -> {
+                    startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, android.net.Uri.parse("package:$packageName")))
+                    result.success(null)
+                }
                 "isRunning" -> result.success(BubbleService.instance != null)
                 "showResult" -> {
                     BubbleService.instance?.showCard(

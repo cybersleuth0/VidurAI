@@ -14,6 +14,16 @@ class S {
       'Allow "display over other apps" for VidurAI, then tap again.';
   static const bubbleOn =
       'Bubble is on. Open a product in your shopping app and tap it.';
+  static const readerTitle = 'Read full product pages';
+  static const readerBody =
+      'Turn on VidurAI Reader so the bubble reads the whole Blinkit page in one tap.';
+  static const readerSteps =
+      '1. Tap Open settings\n2. Installed apps → VidurAI Reader\n3. Turn it On → Allow\n4. Come back and tap the bubble button again';
+  static const readerGrey =
+      'Toggle greyed out? Tap "Toggle greyed out?", then ⋮ (top right) → Allow restricted settings, and try again.';
+  static const readerOpen = 'Open settings';
+  static const readerAppInfo = 'Toggle greyed out?';
+  static const readerSkip = 'Skip';
   static const h1 = 'The Intelligent Way To Verify Every';
   static const heroPhrases = [
     'Electronics Purchase',
@@ -105,8 +115,11 @@ class G {
       'Swipe the product photos to the back of the pack, then tap V.';
   static const askName = 'Scroll to the product title, then tap V.';
   static const need = 'Still need: ';
+  static String askOpen(String s) =>
+      "In 'View details', tap '$s' to open it, then tap V.";
   static const mName = 'Product name';
-  static const askSpecs = "Open 'View details' or 'Specifications' and tap V.";
+  static const askSpecs =
+      "Open 'View details', expand every section, then tap V.";
   static const askZoom =
       'Text is too small — zoom into the label photo (pinch) and tap V.';
   static const mAddress = "Maker's address";

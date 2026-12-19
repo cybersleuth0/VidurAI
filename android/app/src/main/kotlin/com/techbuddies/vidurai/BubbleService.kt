@@ -40,7 +40,6 @@ class BubbleService : Service() {
         private const val PROBLEM = 0xFFC0503A.toInt()
         private const val INK = 0xFF1C2540.toInt()
         private const val BG = 0xFFFFFCF7.toInt()
-        private const val CTA = 0xFFE39B3A.toInt()
         private const val ACCENT = 0xFF4B5FD1.toInt()
     }
 
@@ -173,6 +172,22 @@ class BubbleService : Service() {
         if (busy) return
         busy = true
         removeCard()
+        val reader = ReaderService.instance
+        if (reader == null) { captureScreen(); return }
+        bubble?.text = "…" // reading the page; stays visible (not a screenshot)
+        Thread {
+            val text = try { reader.readPage() } catch (e: Exception) { Log.d("VidurAI", "read failed: $e"); null }
+            Log.d("VidurAI", "page text ${text?.length}")
+            text?.replace("\n", " | ")?.chunked(900)?.forEach { Log.d("VidurAI", "page: $it") } // full dump for debugging
+            main.post {
+                val ch = MainActivity.channel
+                if (text != null && text.length >= 80 && ch != null) ch.invokeMethod("onPageText", text)
+                else captureScreen() // wrong app / too little text: screenshot as before
+            }
+        }.start()
+    }
+
+    private fun captureScreen() {
         bubble?.visibility = View.GONE
         bg.post { stale?.close(); stale = swapHeld(null) } // prefer a frame without our overlay
         main.postDelayed({ grab(0) }, 250)
@@ -286,7 +301,7 @@ class BubbleService : Service() {
             }, LinearLayout.LayoutParams(0, -2, 1f))
             head.addView(TextView(this).apply {
                 text = "✕"; textSize = 20f; setTextColor(INK); setPadding(dp(12), 0, 0, 0)
-                setOnClickListener { reset() }
+                setOnClickListener { removeCard() }
             })
             box.addView(head)
             if (readItems.isNotEmpty()) box.addView(TextView(this).apply {
@@ -295,16 +310,6 @@ class BubbleService : Service() {
             box.addView(TextView(this).apply {
                 text = ask; setTextColor(INK); textSize = 15f; setTypeface(null, Typeface.BOLD)
                 setPadding(0, dp(8), 0, dp(10))
-            })
-            box.addView(TextView(this).apply {
-                text = "Check now"; setTextColor(Color.WHITE); textSize = 15f
-                setTypeface(null, Typeface.BOLD); gravity = Gravity.CENTER
-                setPadding(dp(16), dp(10), dp(16), dp(10))
-                background = GradientDrawable().apply { setColor(CTA); cornerRadius = dp(20).toFloat() }
-                setOnClickListener {
-                    removeCard(); busy = true; bubble?.text = "…"
-                    MainActivity.channel?.invokeMethod("onCheckNow", null)
-                }
             })
             val lp = params(resources.displayMetrics.widthPixels - dp(32), -2, Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL)
                 .apply { y = dp(48) }

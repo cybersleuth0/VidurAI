@@ -33,6 +33,9 @@ $extractionShape''';
 const _prompt =
     'You read ONE photo of a product (a pack photo or a shopping-app screenshot) and copy out what is printed on it.\n$_rules';
 
+const _textPrompt =
+    'You read the text dump of ONE e-commerce product page (Blinkit / Instamart), collected from the screen. The MAIN product is the first one; ignore other products, ads and recommendations. Copy out what the text says about the main product. If no best-before/expiry date is shown but a shelf life is (e.g. "Shelf Life 7 months"), put it in fields.expiry_or_best_before as text like "Shelf life 7 months". If no separate MRP is shown, the ₹ price next to "Inclusive of all taxes" is the MRP (put it in fields.mrp).\n$_rules';
+
 /// Thrown when a shared product link could not be read into real product data.
 class LinkUnreadableException implements Exception {
   const LinkUnreadableException();
@@ -68,6 +71,25 @@ class GeminiService {
             ),
           ]),
         ])
+        .timeout(_timeout);
+    return parseExtraction(res.text, sourceLabel, sourceType);
+  }
+
+  /// Page text dump (accessibility read) -> same Extraction shape as [extract].
+  Future<Map<String, dynamic>> extractText(
+    String text, {
+    required String sourceLabel,
+    required String sourceType,
+  }) async {
+    final model = FirebaseAI.googleAI().generativeModel(
+      model: geminiModel,
+      generationConfig: GenerationConfig(
+        responseMimeType: 'application/json',
+        temperature: 0,
+      ),
+    );
+    final res = await model
+        .generateContent([Content.text('$_textPrompt\n\nPAGE TEXT:\n$text')])
         .timeout(_timeout);
     return parseExtraction(res.text, sourceLabel, sourceType);
   }

@@ -73,6 +73,40 @@ class ProductRepository {
     return {...e, '_text_chars': chars};
   }
 
+  /// Page text (accessibility read) -> Gemini extraction. `_text_chars` = text length, for the bubble guide.
+  Future<Map<String, dynamic>> extractPageText(
+    String text, {
+    required String sourceLabel,
+    required String sourceType,
+  }) async {
+    final e = await _gemini.extractText(
+      text,
+      sourceLabel: sourceLabel,
+      sourceType: sourceType,
+    );
+    final fields = Map<String, dynamic>.from((e['fields'] as Map?) ?? {});
+    bool blank(Object? v) =>
+        v == null ||
+        '$v'.trim().isEmpty ||
+        '$v' == 'null'; // Gemini sometimes sends "" or "null"
+    if (blank(fields['mrp'])) {
+      // shortcut: Blinkit price bar shows MRP when no discount; a discounted bar may differ, revisit if MRP rows appear
+      final m = RegExp(
+        r'₹\s?([\d,]+(?:\.\d+)?)\s*\n\s*Inclusive of all taxes',
+        caseSensitive: false,
+      ).firstMatch(text);
+      if (m != null) fields['mrp'] = num.parse(m[1]!.replaceAll(',', ''));
+    }
+    // Blinkit prints unit price as "₹67.5/100 g"; the lite model often skips it
+    if (blank(fields['unit_sale_price'])) {
+      fields['unit_sale_price'] = RegExp(
+        r'₹\s?[\d.,]+\s?\/\s?\d*\s?(?:g|kg|ml|l|pc|piece)\b',
+        caseSensitive: false,
+      ).firstMatch(text)?[0];
+    }
+    return {...e, 'fields': fields, '_text_chars': text.length};
+  }
+
   /// Rules (+ web research when enabled) over extractions -> report.
   Future<ProductReport> evaluate(List<Map<String, dynamic>> extractions) =>
       _evaluateWithWeb(extractions);

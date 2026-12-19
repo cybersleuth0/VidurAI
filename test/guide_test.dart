@@ -57,4 +57,26 @@ void main() {
     expect(guideHint([G.mFssai], true), endsWith(G.askZoom));
     expect(guideHint([G.mName, G.mFssai], false), endsWith(G.askName));
   });
+
+  test('collapsedSection', () {
+    expect(collapsedSection('Maggi\nInfo\n95 g'), 'Info');
+    expect(collapsedSection('See all from the manufacturer\nInfo'), 'Info');
+    expect(collapsedSection('Info\nCountry of Origin India'), isNull);
+    expect(collapsedSection('Maggi\n95 g'), isNull);
+  });
+
+  test('isDetailsSheet', () {
+    expect(isDetailsSheet('Maggi\nHighlights\nBrand'), isTrue);
+    expect(isDetailsSheet('How to Use\nInfo\nKey Features'), isTrue);
+    expect(isDetailsSheet('Maggi\n₹20'), isFalse);
+  });
+
+  test('sameProduct', () {
+    const n = 'Nissin Geki Spicy Veg Korean Ramen Noodles';
+    expect(sameProduct(n, n), isTrue);
+    expect(sameProduct(n, '$n 80 g'), isTrue);
+    expect(sameProduct(n, 'Maggi Masala Noodles'), isFalse);
+    expect(sameProduct(null, n), isTrue);
+    expect(sameProduct('', n), isTrue);
+  });
 }

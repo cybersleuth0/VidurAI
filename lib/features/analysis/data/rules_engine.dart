@@ -38,6 +38,10 @@ class RulesEngine {
     final safetyMissing =
         <Map<String, dynamic>>[]; // rule violations that are also safety risks
 
+    final listingOnly =
+        extractions.isNotEmpty &&
+        extractions.every((e) => e['source_type'] == 'listing');
+
     for (final r in (rules['rules'] as List).cast<Map<String, dynamic>>()) {
       if (!(r['applies_to'] as List).contains(category)) continue;
       if (r['when'] == 'imported' && !imported) continue;
@@ -61,21 +65,25 @@ class RulesEngine {
 
       if (found.isEmpty) {
         if (r['required'] == false) continue;
-        status = 'missing';
-        final issue = _issue(
-          'missing',
-          r['severity'],
-          r['title_missing'],
-          r['detail_missing'],
-          r['citation'],
-        );
-        missing.add(issue);
-        if (r['safety'] == true) {
-          safetyMissing.add(issue);
-          safety.add({
-            'title': r['title_missing'],
-            'detail': r['detail_missing'],
-          });
+        if (r['pack_only'] == true && listingOnly) {
+          value = 'Check on the pack'; // printed on the pack, not in listings
+        } else {
+          status = 'missing';
+          final issue = _issue(
+            'missing',
+            r['severity'],
+            r['title_missing'],
+            r['detail_missing'],
+            r['citation'],
+          );
+          missing.add(issue);
+          if (r['safety'] == true) {
+            safetyMissing.add(issue);
+            safety.add({
+              'title': r['title_missing'],
+              'detail': r['detail_missing'],
+            });
+          }
         }
       } else {
         if (found.first.norm is double)

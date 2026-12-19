@@ -63,6 +63,48 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Future<void> _startBubble() async {
     try {
+      if (!await OverlayService.isReaderOn() && mounted) {
+        final choice = await showDialog<String>(
+          context: context,
+          builder: (c) => AlertDialog(
+            title: const Text(S.readerTitle),
+            content: const Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(S.readerBody),
+                SizedBox(height: 12),
+                Text(S.readerSteps),
+                SizedBox(height: 12),
+                Text(S.readerGrey),
+              ],
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(c, 'skip'),
+                child: const Text(S.readerSkip),
+              ),
+              TextButton(
+                onPressed: () => Navigator.pop(c, 'appinfo'),
+                child: const Text(S.readerAppInfo),
+              ),
+              TextButton(
+                onPressed: () => Navigator.pop(c, 'settings'),
+                child: const Text(S.readerOpen),
+              ),
+            ],
+          ),
+        );
+        // Settings screens open; the user taps the bubble button again after enabling.
+        if (choice == 'settings') {
+          await OverlayService.openReaderSettings();
+          return;
+        }
+        if (choice == 'appinfo') {
+          await OverlayService.openAppInfo();
+          return;
+        }
+      }
       final r = await OverlayService.start();
       if (!mounted) return;
       if (r == 'needs_overlay') _snack(S.bubbleAllow, AppColors.ink);
