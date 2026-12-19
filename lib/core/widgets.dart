@@ -96,6 +96,39 @@ class AppCard extends StatelessWidget {
   }
 }
 
+/// Bold 24px section heading used on Home and Report.
+class SectionTitle extends StatelessWidget {
+  const SectionTitle(this.text, {super.key, this.top = 26});
+  final String text;
+  final double top;
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: EdgeInsets.fromLTRB(0, top, 0, 12),
+    child: Text(
+      text,
+      style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w800),
+    ),
+  );
+}
+
+/// App logo; decorative, the "VidurAI" title beside it carries the meaning.
+class AppLogo extends StatelessWidget {
+  const AppLogo({super.key, required this.size});
+  final double size;
+  @override
+  Widget build(BuildContext context) => ExcludeSemantics(
+    child: ClipRRect(
+      borderRadius: BorderRadius.circular(size * 0.28),
+      child: Image.asset(
+        'assets/icon/icon.png',
+        width: size,
+        height: size,
+        cacheWidth: (size * MediaQuery.devicePixelRatioOf(context)).round(),
+      ),
+    ),
+  );
+}
+
 /// Circular score ring with the number in the middle.
 class ScoreRing extends StatelessWidget {
   const ScoreRing({

@@ -3,10 +3,12 @@ import 'dart:io';
 import 'dart:ui' show ImageFilter;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/scheduler.dart' show Ticker;
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 import 'package:receive_sharing_intent/receive_sharing_intent.dart';
 
+import '../../core/app_preview.dart';
 import '../../core/app_routes.dart';
 import '../../core/app_strings.dart';
 import '../../core/app_theme.dart';
@@ -14,7 +16,6 @@ import '../../core/widgets.dart';
 import '../add_sources/check_provider.dart';
 import '../analysis/data/app_error.dart';
 import '../analysis/data/product_repository.dart' show firstUrl;
-import '../analysis/models/product_report.dart';
 import '../overlay/overlay_service.dart';
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -181,7 +182,7 @@ class _HomeScreenState extends State<HomeScreen> {
             children: [
               Row(
                 children: [
-                  const _Logo(),
+                  const AppLogo(size: 40),
                   const SizedBox(width: 10),
                   Text(
                     AppStrings.appName,
@@ -228,62 +229,98 @@ class _HomeScreenState extends State<HomeScreen> {
                 filled: false,
                 onPressed: _startBubble,
               ),
-              const SizedBox(height: 20),
-              _H2(S.how),
-              for (final (i, t) in [S.how1, S.how2, S.how3].indexed)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 10),
-                  child: Row(
-                    children: [
-                      Container(
-                        width: 44,
-                        height: 44,
-                        alignment: Alignment.center,
-                        decoration: BoxDecoration(
-                          color: AppColors.surface,
-                          shape: BoxShape.circle,
-                          border: Border.all(color: AppColors.border),
-                        ),
-                        child: Text(
-                          '${i + 1}',
-                          style: const TextStyle(
-                            fontWeight: FontWeight.w800,
-                            color: AppColors.accent,
-                            fontSize: 18,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Text(t, style: const TextStyle(fontSize: 18)),
-                      ),
-                    ],
-                  ),
-                ),
-              _H2(S.trySample),
+              const SizedBox(height: 14),
+              const _ChipTicker(),
+              const SizedBox(height: 6),
+              SectionTitle(S.how),
+              const _HowTimeline(),
+              SectionTitle(S.trySample),
               SizedBox(
                 height: 190,
                 child: ListView(
                   scrollDirection: Axis.horizontal,
                   children: [
-                    for (final n in CheckProvider.sampleNames)
-                      _SampleCard(
-                        name: n,
-                        report: samples[n],
-                        onTap: () => _openSample(n),
-                      ),
+                    ...CheckProvider.sampleNames.map((n) {
+                      const emoji = {
+                        'oats': '🥣',
+                        'powerbank': '🔋',
+                        'sunscreen': '🧴',
+                      };
+                      final r = samples[n];
+                      final v = r == null ? null : VerdictStyle.of(r.verdict);
+                      return Padding(
+                        padding: const EdgeInsets.only(right: 12),
+                        child: Material(
+                          color: Colors.white,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(20),
+                            side: const BorderSide(color: AppColors.border),
+                          ),
+                          child: InkWell(
+                            borderRadius: BorderRadius.circular(20),
+                            onTap: () => _openSample(n),
+                            child: SizedBox(
+                              width: 200,
+                              child: Padding(
+                                padding: const EdgeInsets.all(14),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    if (r != null)
+                                      ScoreRing(
+                                        score: r.score,
+                                        color: v!.color,
+                                        size: 64,
+                                        fontSize: 20,
+                                      )
+                                    else
+                                      Text(
+                                        emoji[n] ?? '📦',
+                                        style: const TextStyle(fontSize: 40),
+                                      ),
+                                    const SizedBox(height: 8),
+                                    Text(
+                                      r?.name ?? n,
+                                      maxLines: 2,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(
+                                        fontSize: 17,
+                                        fontWeight: FontWeight.w700,
+                                        height: 1.2,
+                                      ),
+                                    ),
+                                    const Spacer(),
+                                    if (v != null)
+                                      Container(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 12,
+                                          vertical: 4,
+                                        ),
+                                        decoration: BoxDecoration(
+                                          color: v.bg,
+                                          borderRadius: BorderRadius.circular(
+                                            99,
+                                          ),
+                                        ),
+                                        child: Text(
+                                          '${v.icon} ${v.label}',
+                                          style: TextStyle(
+                                            color: v.color,
+                                            fontWeight: FontWeight.w700,
+                                            fontSize: 14,
+                                          ),
+                                        ),
+                                      ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      );
+                    }),
                   ],
                 ),
-              ),
-              const SizedBox(height: 14),
-              const Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  _Chip('📜 Legal Metrology Rules 2011'),
-                  _Chip('🍽️ FSSAI Labelling 2020'),
-                  _Chip('🔬 ${S.trust}'),
-                ],
               ),
             ],
           ),
@@ -382,144 +419,246 @@ class _RotatingHeadlineState extends State<_RotatingHeadline> {
   }
 }
 
-class _Logo extends StatelessWidget {
-  const _Logo();
+class _HowTimeline extends StatefulWidget {
+  const _HowTimeline();
   @override
-  Widget build(BuildContext context) => Container(
-    width: 40,
-    height: 40,
-    alignment: Alignment.center,
-    decoration: BoxDecoration(
-      borderRadius: BorderRadius.circular(12),
-      gradient: const LinearGradient(
-        colors: [AppColors.aiStart, AppColors.aiEnd],
-      ),
-    ),
-    child: const Text(
-      'V',
-      style: TextStyle(
-        color: Colors.white,
-        fontWeight: FontWeight.w800,
-        fontSize: 22,
-      ),
-    ),
-  );
+  State<_HowTimeline> createState() => _HowTimelineState();
 }
 
-class _H2 extends StatelessWidget {
-  const _H2(this.t);
-  final String t;
+class _HowTimelineState extends State<_HowTimeline> {
+  static const _steps = [S.how1, S.how2, S.how3];
+  Timer? _timer;
+  int _tick = 0; // 0,1,2,3 then 3 held for 2 ticks (1800ms), then wraps
+
+  int get _lit => _tick % 6 > 3 ? 3 : _tick % 6;
+
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.fromLTRB(0, 26, 0, 12),
-    child: Text(
-      t,
-      style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w800),
-    ),
-  );
-}
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _timer?.cancel();
+    _timer = null;
+    if (!MediaQuery.disableAnimationsOf(context)) {
+      _timer = Timer.periodic(const Duration(milliseconds: 900), (_) {
+        if (mounted) setState(() => _tick++);
+      });
+    }
+  }
 
-class _Chip extends StatelessWidget {
-  const _Chip(this.t);
-  final String t;
   @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-    decoration: BoxDecoration(
-      color: Colors.white,
-      borderRadius: BorderRadius.circular(99),
-      border: Border.all(color: AppColors.border),
-    ),
-    child: Text(
-      t,
-      style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
-    ),
-  );
-}
-
-class _SampleCard extends StatelessWidget {
-  const _SampleCard({
-    required this.name,
-    required this.report,
-    required this.onTap,
-  });
-  final String name;
-  final ProductReport? report;
-  final VoidCallback onTap;
-
-  static const _emoji = {'oats': '🥣', 'powerbank': '🔋', 'sunscreen': '🧴'};
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
-    final r = report;
-    final v = r == null ? null : VerdictStyle.of(r.verdict);
-    return Padding(
-      padding: const EdgeInsets.only(right: 12),
-      child: Material(
-        color: Colors.white,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(20),
-          side: const BorderSide(color: AppColors.border),
-        ),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(20),
-          onTap: onTap,
-          child: SizedBox(
-            width: 200,
-            child: Padding(
-              padding: const EdgeInsets.all(14),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  if (r != null)
-                    ScoreRing(
-                      score: r.score,
-                      color: v!.color,
-                      size: 64,
-                      fontSize: 20,
-                    )
-                  else
-                    Text(
-                      _emoji[name] ?? '📦',
-                      style: const TextStyle(fontSize: 40),
-                    ),
-                  const SizedBox(height: 8),
-                  Text(
-                    r?.name ?? name,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontSize: 17,
-                      fontWeight: FontWeight.w700,
-                      height: 1.2,
-                    ),
-                  ),
-                  const Spacer(),
-                  if (v != null)
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 4,
+    final lit = MediaQuery.disableAnimationsOf(context) ? 3 : _lit;
+    return Semantics(
+      label: [for (final (i, t) in _steps.indexed) '${i + 1}. $t'].join(', '),
+      child: ExcludeSemantics(
+        child: Column(
+          children: [
+            for (final (i, t) in _steps.indexed)
+              IntrinsicHeight(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    SizedBox(
+                      width: 44,
+                      child: Column(
+                        children: [
+                          _stepCircle(i, i < lit),
+                          if (i < _steps.length - 1)
+                            Expanded(child: _connector(i < lit)),
+                        ],
                       ),
-                      decoration: BoxDecoration(
-                        color: v.bg,
-                        borderRadius: BorderRadius.circular(99),
-                      ),
-                      child: Text(
-                        '${v.icon} ${v.label}',
-                        style: TextStyle(
-                          color: v.color,
-                          fontWeight: FontWeight.w700,
-                          fontSize: 14,
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Padding(
+                        // top 9 centres line 1 on the 44px circle; bottom 24 leaves room for the connector.
+                        padding: EdgeInsets.only(
+                          top: 9,
+                          bottom: i < _steps.length - 1 ? 24 : 0,
                         ),
+                        child: Text(t, style: const TextStyle(fontSize: 18)),
                       ),
                     ),
-                ],
+                  ],
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _stepCircle(int i, bool done) => AnimatedContainer(
+    duration: const Duration(milliseconds: 300),
+    width: 44,
+    height: 44,
+    alignment: Alignment.center,
+    decoration: BoxDecoration(
+      color: done ? AppColors.okBg : AppColors.surface,
+      shape: BoxShape.circle,
+      border: Border.all(
+        color: done ? AppColors.ok.withValues(alpha: 0.4) : AppColors.border,
+      ),
+    ),
+    child: AnimatedSwitcher(
+      duration: const Duration(milliseconds: 250),
+      transitionBuilder: (c, a) => FadeTransition(
+        opacity: a,
+        child: ScaleTransition(scale: a, child: c),
+      ),
+      child: done
+          ? const Icon(
+              Icons.check,
+              key: ValueKey('c'),
+              size: 22,
+              color: AppColors.ok,
+            )
+          : Text(
+              '${i + 1}',
+              key: const ValueKey('n'),
+              style: const TextStyle(
+                fontWeight: FontWeight.w800,
+                color: AppColors.accent,
+                fontSize: 18,
+              ),
+            ),
+    ),
+  );
+
+  Widget _connector(bool done) => Center(
+    child: SizedBox(
+      width: 3,
+      child: Stack(
+        children: [
+          const Positioned.fill(child: ColoredBox(color: AppColors.border)),
+          Positioned.fill(
+            child: TweenAnimationBuilder<double>(
+              tween: Tween(end: done ? 1 : 0),
+              // snap back to grey on reset
+              duration: Duration(milliseconds: done ? 600 : 0),
+              builder: (_, v, _) => Align(
+                alignment: Alignment.topCenter,
+                child: FractionallySizedBox(
+                  heightFactor: v,
+                  widthFactor: 1,
+                  child: ColoredBox(
+                    color: AppColors.ok.withValues(alpha: 0.45),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
+}
+
+class _ChipTicker extends StatefulWidget {
+  const _ChipTicker();
+  @override
+  State<_ChipTicker> createState() => _ChipTickerState();
+}
+
+class _ChipTickerState extends State<_ChipTicker>
+    with SingleTickerProviderStateMixin {
+  static const _texts = [
+    '📜 Legal Metrology Rules 2011',
+    '🍽️ FSSAI Labelling 2020',
+    '🔬 ${S.trust}',
+  ];
+  static const _speed = 30.0; // logical px per second
+  final _scroll = ScrollController();
+  late final Ticker _ticker;
+  Duration _last = Duration.zero;
+
+  @override
+  void initState() {
+    super.initState();
+    _ticker = createTicker((now) {
+      final dt = (now - _last).inMicroseconds / 1e6;
+      _last = now;
+      if (_scroll.hasClients) _scroll.jumpTo(_scroll.offset + dt * _speed);
+    });
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final still = MediaQuery.disableAnimationsOf(context);
+    if (still && _ticker.isActive) _ticker.stop();
+    if (!still && !_ticker.isActive) {
+      _last = Duration.zero;
+      _ticker.start();
+    }
+  }
+
+  @override
+  void dispose() {
+    _ticker.dispose();
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    label: _texts.join(', '),
+    child: ExcludeSemantics(
+      child: SizedBox(
+        height: 44,
+        child: ListView.builder(
+          controller: _scroll,
+          scrollDirection: Axis.horizontal,
+          physics: const NeverScrollableScrollPhysics(),
+          itemBuilder: (_, i) => Padding(
+            padding: const EdgeInsets.only(right: 8),
+            child: Center(
+              child: Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 8,
+                ),
+                decoration: BoxDecoration(
+                  color: AppColors.okBg,
+                  borderRadius: BorderRadius.circular(99),
+                  border: Border.all(
+                    color: AppColors.ok.withValues(alpha: 0.35),
+                  ),
+                ),
+                child: Text(
+                  _texts[i % _texts.length],
+                  style: const TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.ink,
+                  ),
+                ),
               ),
             ),
           ),
         ),
       ),
-    );
-  }
+    ),
+  );
 }
+
+// ═══════════════════════════════════════════════════════════════════════════
+// PREVIEWS (flutter widget-preview start)
+// ═══════════════════════════════════════════════════════════════════════════
+
+@AppPreview(name: 'Trust chips ticker', size: Size(380, 60))
+Widget chipTickerPreview() => const ColoredBox(
+  color: AppColors.bg,
+  child: Center(child: _ChipTicker()),
+);
+
+@AppPreview(name: 'How it works timeline', size: Size(380, 300))
+Widget howTimelinePreview() => const ColoredBox(
+  color: AppColors.bg,
+  child: Padding(padding: EdgeInsets.all(18), child: _HowTimeline()),
+);

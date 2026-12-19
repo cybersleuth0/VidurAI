@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../../core/app_routes.dart';
 import '../../core/app_strings.dart';
 import '../../core/app_theme.dart';
+import '../../core/widgets.dart';
 import '../../firebase_options.dart';
 
 class SplashScreen extends StatefulWidget {
@@ -106,7 +107,7 @@ class _SplashScreenState extends State<SplashScreen>
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        const _Logo(),
+                        const AppLogo(size: 88),
                         const SizedBox(height: 24),
                         Text(
                           AppStrings.appName,
@@ -153,45 +154,6 @@ class _SplashScreenState extends State<SplashScreen>
             ),
           ),
         ],
-      ),
-    );
-  }
-}
-
-class _Logo extends StatelessWidget {
-  const _Logo();
-
-  @override
-  Widget build(BuildContext context) {
-    // Decorative; the "VidurAI" title next to it carries the meaning.
-    return ExcludeSemantics(
-      child: Container(
-        width: 88,
-        height: 88,
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(26),
-          gradient: const LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [AppColors.aiStart, AppColors.aiEnd],
-          ),
-          boxShadow: [
-            BoxShadow(
-              color: AppColors.aiStart.withValues(alpha: 0.35),
-              blurRadius: 24,
-              offset: const Offset(0, 8),
-            ),
-          ],
-        ),
-        child: const Text(
-          'V',
-          style: TextStyle(
-            color: Colors.white,
-            fontSize: 48,
-            fontWeight: FontWeight.w800,
-          ),
-        ),
       ),
     );
   }

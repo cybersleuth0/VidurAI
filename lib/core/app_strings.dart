@@ -47,24 +47,23 @@ class S {
   static const addTitle = 'Add a photo of the product';
   static const takePhoto = 'Take photo';
   static const gallery = 'Choose from gallery';
-  static const packPhoto = 'Pack photo';
-  static const screenshot = 'Listing screenshot';
   static const tip = 'Tip: keep the label in focus and fill the frame.';
   static const multiTip =
       'Tip: add front, back and side photos of the pack for a full check.';
   static const addSide = 'Add side';
   static const run = 'Run check';
-  static const steps = [
-    'Reading image…',
-    'Extracting facts…',
-    '🔎 Searching the web…',
-    'Checking rules…',
-    'Cross-checking sources…',
-    'Scoring…',
+  static const pipelineTitle = 'Verification pipeline';
+  static const steps = <(String, String)>[
+    ('Image reader', 'On-device text check'),
+    ('Fact extractor', 'Gemini reads the label'),
+    ('Rules check', 'Legal Metrology 2011 · FSSAI 2020'),
+    ('Source cross-check', 'Listing vs pack · price · quantity'),
+    ('Trust scorer', 'Rule-weighted score'),
   ];
-  static const pasteLink = 'Paste product link';
-  static const pasteHint = 'Amazon or Flipkart link';
-  static const checkLink = 'Check link';
+  static const running = 'Running';
+  // [step] is the 0-based current step; step == total means all done.
+  static String pipelineCount(int step, int total) =>
+      step >= total ? '$total/$total Done' : '${step + 1}/$total';
   static const webTitle = '🔎 What the web says';
   static const webSources = 'Sources (tap to copy link)';
   static const googleSearch = 'Google Search';

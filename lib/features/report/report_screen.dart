@@ -6,9 +6,6 @@ import '../../core/app_strings.dart';
 import '../../core/app_theme.dart';
 import '../../core/widgets.dart';
 import '../add_sources/check_provider.dart';
-import '../analysis/models/claim.dart';
-import '../analysis/models/fact.dart';
-import '../analysis/models/issue.dart';
 import '../analysis/models/product_report.dart';
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -53,7 +50,7 @@ class ReportScreen extends StatelessWidget {
                   style: TextStyle(fontSize: 18),
                 )
               else
-                ..._body(r),
+                ..._body(context, r),
             ],
           ),
         ),
@@ -61,7 +58,7 @@ class ReportScreen extends StatelessWidget {
     );
   }
 
-  List<Widget> _body(ProductReport r) {
+  List<Widget> _body(BuildContext context, ProductReport r) {
     final v = VerdictStyle.of(r.verdict);
     return [
       Text(
@@ -146,14 +143,104 @@ class ReportScreen extends StatelessWidget {
           _Legend('⚠️', S.inconsistent),
         ],
       ),
-      _H2('${S.problems} (${r.issues.length})'),
+      SectionTitle('${S.problems} (${r.issues.length})', top: 22),
       if (r.issues.isEmpty)
         const AppCard(
           child: Text('✅ ${S.noProblems}', style: TextStyle(fontSize: 18)),
         ),
-      for (final i in r.issues) _IssueCard(i),
+      ...r.issues.map((i) {
+        final bar = switch (i.type) {
+          'conflict' || 'recall' => AppColors.problem,
+          'inconsistent' => AppColors.accent,
+          _ => AppColors.careful,
+        };
+        return Container(
+          margin: const EdgeInsets.only(bottom: 12),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(color: AppColors.border),
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Container(width: 6, color: bar),
+                Expanded(
+                  child: Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          '${_typeIcon[i.type] ?? '⚠️'} ${i.title}',
+                          style: const TextStyle(
+                            fontSize: 18,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          _typeLabel[i.type] ?? i.type,
+                          style: TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w700,
+                            color: bar,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        if (i.detail.isNotEmpty)
+                          Text(i.detail, style: const TextStyle(fontSize: 17)),
+                        if (i.citation != null && i.citation!.isNotEmpty)
+                          Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 6),
+                            child: Text(
+                              '📜 ${i.citation}',
+                              style: const TextStyle(
+                                fontSize: 14,
+                                fontWeight: FontWeight.w600,
+                                color: AppColors.accent,
+                              ),
+                            ),
+                          ),
+                        if (i.sources.isNotEmpty)
+                          Wrap(
+                            spacing: 8,
+                            runSpacing: 6,
+                            children: [
+                              for (final s in i.sources)
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 10,
+                                    vertical: 3,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: AppColors.surface,
+                                    borderRadius: BorderRadius.circular(99),
+                                  ),
+                                  child: Text(
+                                    s,
+                                    style: const TextStyle(
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.w600,
+                                      color: AppColors.accent,
+                                    ),
+                                  ),
+                                ),
+                            ],
+                          ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      }),
       if (r.webSources.isNotEmpty || r.searchQueries.isNotEmpty) ...[
-        const _H2(S.webTitle),
+        const SectionTitle(S.webTitle, top: 22),
         if (r.webSources.isNotEmpty) ...[
           const Text(
             S.webSources,
@@ -163,7 +250,32 @@ class ReportScreen extends StatelessWidget {
           Wrap(
             spacing: 8,
             runSpacing: 8,
-            children: [for (final s in r.webSources) _SourceChip(s)],
+            children: [
+              for (final s in r.webSources)
+                ActionChip(
+                  avatar: const Icon(Icons.link, size: 18),
+                  label: Text('${s['title']}'),
+                  backgroundColor: Colors.white,
+                  side: const BorderSide(color: AppColors.border),
+                  onPressed: () {
+                    Clipboard.setData(ClipboardData(text: '${s['uri']}'));
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(
+                        content: Text(
+                          S.linkCopied,
+                          style: TextStyle(color: Colors.white),
+                        ),
+                        backgroundColor: AppColors.ink,
+                        behavior: SnackBarBehavior.floating,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.all(Radius.circular(20)),
+                        ),
+                        margin: EdgeInsets.all(20),
+                      ),
+                    );
+                  },
+                ),
+            ],
           ),
         ],
         if (r.searchQueries.isNotEmpty) ...[
@@ -185,19 +297,145 @@ class ReportScreen extends StatelessWidget {
         ],
       ],
       if (r.claims.isNotEmpty) ...[
-        const _H2(S.claims),
+        const SectionTitle(S.claims, top: 22),
         AppCard(
-          child: Column(children: [for (final c in r.claims) _ClaimRow(c)]),
+          child: Column(
+            children: [
+              ...r.claims.map((c) {
+                final style = VerdictStyle.of(switch (c.tag) {
+                  'proven' => 'ok',
+                  'contradicted' => 'problem',
+                  _ => 'careful',
+                });
+                return Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 8),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              c.text,
+                              style: const TextStyle(
+                                fontSize: 17,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                            if (c.reason != null)
+                              Text(
+                                c.reason!,
+                                style: const TextStyle(
+                                  fontSize: 15,
+                                  color: AppColors.muted,
+                                ),
+                              ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 4,
+                        ),
+                        decoration: BoxDecoration(
+                          color: style.bg,
+                          borderRadius: BorderRadius.circular(99),
+                        ),
+                        child: Text(
+                          '${_tagIcon[c.tag] ?? '⚠️'} ${_tagLabel[c.tag] ?? c.tag}',
+                          style: TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w700,
+                            color: style.color,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                );
+              }),
+            ],
+          ),
         ),
       ],
       if (r.facts.isNotEmpty) ...[
-        const _H2(S.facts),
+        const SectionTitle(S.facts, top: 22),
         AppCard(
-          child: Column(children: [for (final f in r.facts) _FactRow(f)]),
+          child: Column(
+            children: [
+              ...r.facts.map((f) {
+                final flag = f.status == 'ok'
+                    ? ''
+                    : ' ${_typeIcon[f.status] ?? ''}';
+                return Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 8),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(
+                        flex: 4,
+                        child: Text(
+                          f.label,
+                          style: const TextStyle(fontSize: 16),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        flex: 5,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.end,
+                          children: [
+                            Text(
+                              '${f.value ?? '❓ ${S.notGiven}'}$flag',
+                              textAlign: TextAlign.right,
+                              style: const TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                            if (f.sources.isNotEmpty)
+                              Wrap(
+                                alignment: WrapAlignment.end,
+                                spacing: 6,
+                                children: [
+                                  for (final s in f.sources)
+                                    Container(
+                                      margin: const EdgeInsets.only(top: 3),
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 8,
+                                        vertical: 2,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: AppColors.surface,
+                                        borderRadius: BorderRadius.circular(99),
+                                      ),
+                                      child: Text(
+                                        s,
+                                        style: const TextStyle(
+                                          fontSize: 12,
+                                          fontWeight: FontWeight.w600,
+                                          color: AppColors.accent,
+                                        ),
+                                      ),
+                                    ),
+                                ],
+                              ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                );
+              }),
+            ],
+          ),
         ),
       ],
       if (r.safety.isNotEmpty) ...[
-        const _H2('🛡️ ${S.safety}'),
+        const SectionTitle('🛡️ ${S.safety}', top: 22),
         for (final s in r.safety)
           AppCard(
             color: s.isIssue ? AppColors.problemBg : AppColors.surface,
@@ -256,47 +494,6 @@ const _tagLabel = {
   'missing': S.missing,
 };
 
-// No url_launcher dependency: a source chip shows the site and copies its link on tap.
-class _SourceChip extends StatelessWidget {
-  const _SourceChip(this.s);
-  final Map<String, dynamic> s;
-
-  @override
-  Widget build(BuildContext context) => ActionChip(
-    avatar: const Icon(Icons.link, size: 18),
-    label: Text('${s['title']}'),
-    backgroundColor: Colors.white,
-    side: const BorderSide(color: AppColors.border),
-    onPressed: () {
-      Clipboard.setData(ClipboardData(text: '${s['uri']}'));
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text(S.linkCopied, style: TextStyle(color: Colors.white)),
-          backgroundColor: AppColors.ink,
-          behavior: SnackBarBehavior.floating,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.all(Radius.circular(20)),
-          ),
-          margin: EdgeInsets.all(20),
-        ),
-      );
-    },
-  );
-}
-
-class _H2 extends StatelessWidget {
-  const _H2(this.t);
-  final String t;
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.fromLTRB(0, 22, 0, 12),
-    child: Text(
-      t,
-      style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w800),
-    ),
-  );
-}
-
 class _Legend extends StatelessWidget {
   const _Legend(this.icon, this.label);
   final String icon;
@@ -314,228 +511,4 @@ class _Legend extends StatelessWidget {
       style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
     ),
   );
-}
-
-class _IssueCard extends StatelessWidget {
-  const _IssueCard(this.i);
-  final Issue i;
-
-  @override
-  Widget build(BuildContext context) {
-    final bar = switch (i.type) {
-      'conflict' || 'recall' => AppColors.problem,
-      'inconsistent' => AppColors.accent,
-      _ => AppColors.careful,
-    };
-    return Container(
-      margin: const EdgeInsets.only(bottom: 12),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: AppColors.border),
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: IntrinsicHeight(
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Container(width: 6, color: bar),
-            Expanded(
-              child: Padding(
-                padding: const EdgeInsets.all(16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      '${_typeIcon[i.type] ?? '⚠️'} ${i.title}',
-                      style: const TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      _typeLabel[i.type] ?? i.type,
-                      style: TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w700,
-                        color: bar,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    if (i.detail.isNotEmpty)
-                      Text(i.detail, style: const TextStyle(fontSize: 17)),
-                    if (i.citation != null && i.citation!.isNotEmpty)
-                      Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 6),
-                        child: Text(
-                          '📜 ${i.citation}',
-                          style: const TextStyle(
-                            fontSize: 14,
-                            fontWeight: FontWeight.w600,
-                            color: AppColors.accent,
-                          ),
-                        ),
-                      ),
-                    if (i.sources.isNotEmpty)
-                      Wrap(
-                        spacing: 8,
-                        runSpacing: 6,
-                        children: [
-                          for (final s in i.sources)
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 10,
-                                vertical: 3,
-                              ),
-                              decoration: BoxDecoration(
-                                color: AppColors.surface,
-                                borderRadius: BorderRadius.circular(99),
-                              ),
-                              child: Text(
-                                s,
-                                style: const TextStyle(
-                                  fontSize: 13,
-                                  fontWeight: FontWeight.w600,
-                                  color: AppColors.accent,
-                                ),
-                              ),
-                            ),
-                        ],
-                      ),
-                  ],
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _ClaimRow extends StatelessWidget {
-  const _ClaimRow(this.c);
-  final Claim c;
-
-  @override
-  Widget build(BuildContext context) {
-    final style = VerdictStyle.of(switch (c.tag) {
-      'proven' => 'ok',
-      'contradicted' => 'problem',
-      _ => 'careful',
-    });
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 8),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  c.text,
-                  style: const TextStyle(
-                    fontSize: 17,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                if (c.reason != null)
-                  Text(
-                    c.reason!,
-                    style: const TextStyle(
-                      fontSize: 15,
-                      color: AppColors.muted,
-                    ),
-                  ),
-              ],
-            ),
-          ),
-          const SizedBox(width: 8),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-            decoration: BoxDecoration(
-              color: style.bg,
-              borderRadius: BorderRadius.circular(99),
-            ),
-            child: Text(
-              '${_tagIcon[c.tag] ?? '⚠️'} ${_tagLabel[c.tag] ?? c.tag}',
-              style: TextStyle(
-                fontSize: 14,
-                fontWeight: FontWeight.w700,
-                color: style.color,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _FactRow extends StatelessWidget {
-  const _FactRow(this.f);
-  final Fact f;
-
-  @override
-  Widget build(BuildContext context) {
-    final flag = f.status == 'ok' ? '' : ' ${_typeIcon[f.status] ?? ''}';
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 8),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Expanded(
-            flex: 4,
-            child: Text(f.label, style: const TextStyle(fontSize: 16)),
-          ),
-          const SizedBox(width: 8),
-          Expanded(
-            flex: 5,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                Text(
-                  '${f.value ?? '❓ ${S.notGiven}'}$flag',
-                  textAlign: TextAlign.right,
-                  style: const TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-                if (f.sources.isNotEmpty)
-                  Wrap(
-                    alignment: WrapAlignment.end,
-                    spacing: 6,
-                    children: [
-                      for (final s in f.sources)
-                        Container(
-                          margin: const EdgeInsets.only(top: 3),
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 8,
-                            vertical: 2,
-                          ),
-                          decoration: BoxDecoration(
-                            color: AppColors.surface,
-                            borderRadius: BorderRadius.circular(99),
-                          ),
-                          child: Text(
-                            s,
-                            style: const TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w600,
-                              color: AppColors.accent,
-                            ),
-                          ),
-                        ),
-                    ],
-                  ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
 }

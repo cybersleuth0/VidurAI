@@ -16,7 +16,6 @@ class CheckProvider extends ChangeNotifier {
   CheckState state = CheckState.idle;
   static const maxImages = 4;
   final List<Uint8List> images = [];
-  bool isListing = false; // false = pack photo
   ProductReport? report;
   String? error;
 
@@ -31,11 +30,6 @@ class CheckProvider extends ChangeNotifier {
 
   void removeImage(int i) {
     images.removeAt(i);
-    notifyListeners();
-  }
-
-  void setListing(bool v) {
-    isListing = v;
     notifyListeners();
   }
 
@@ -57,13 +51,14 @@ class CheckProvider extends ChangeNotifier {
       report = images.length == 1
           ? await _repo.checkImage(
               images.first,
-              sourceLabel: isListing ? 'Listing screenshot' : 'Pack photo',
-              sourceType: isListing ? 'listing' : 'pack',
+              // In-app photos are treated as the pack; screenshots arrive via bubble/share as 'listing'.
+              sourceLabel: 'Pack photo',
+              sourceType: 'pack',
             )
           : await _repo.checkImages(
               List.of(images),
-              labelPrefix: isListing ? 'Listing screenshot' : 'Pack photo',
-              sourceType: isListing ? 'listing' : 'pack',
+              labelPrefix: 'Pack photo',
+              sourceType: 'pack',
             );
       state = CheckState.done;
     } catch (e, st) {
