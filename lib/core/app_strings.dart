@@ -9,6 +9,11 @@ class AppStrings {
 
 /// Home / add / report text (EN only for now).
 class S {
+  static const bubble = 'Shop with VidurAI bubble';
+  static const bubbleAllow =
+      'Allow "display over other apps" for VidurAI, then tap again.';
+  static const bubbleOn =
+      'Bubble is on. Open a product in your shopping app and tap it.';
   static const h1 = 'The Intelligent Way To Verify Every';
   static const heroPhrases = [
     'Electronics Purchase',
@@ -19,8 +24,7 @@ class S {
   ];
   static const sub =
       "Add a photo or screenshot. We show what's missing, what conflicts, and what it really means.";
-  static const checkOne = 'Check one product';
-  static const compare = 'Compare products';
+  static const checkOne = 'Check product';
   static const tSpecs = 'Specs';
   static const tSources = 'Sources';
   static const tSafety = 'Safety';
@@ -43,10 +47,18 @@ class S {
   static const steps = [
     'Reading image…',
     'Extracting facts…',
+    '🔎 Searching the web…',
     'Checking rules…',
     'Cross-checking sources…',
     'Scoring…',
   ];
+  static const pasteLink = 'Paste product link';
+  static const pasteHint = 'Amazon or Flipkart link';
+  static const checkLink = 'Check link';
+  static const webTitle = '🔎 What the web says';
+  static const webSources = 'Sources (tap to copy link)';
+  static const googleSearch = 'Google Search';
+  static const linkCopied = 'Link copied';
   static const linkUnreadable =
       "Couldn't read this page. Share 2 screenshots of the product instead.";
   static const noLabelText =
@@ -85,4 +97,26 @@ class S {
   static const outOf = '/ 100';
   static const foot =
       "Based only on information the sellers provided. We don't test products in a lab.";
+}
+
+/// Bubble guided-check text.
+class G {
+  static const askBack =
+      'Swipe the product photos to the back of the pack, then tap V.';
+  static const askName = 'Scroll to the product title, then tap V.';
+  static const need = 'Still need: ';
+  static const mName = 'Product name';
+  static const askSpecs = "Open 'View details' or 'Specifications' and tap V.";
+  static const askZoom =
+      'Text is too small — zoom into the label photo (pinch) and tap V.';
+  static const mAddress = "Maker's address";
+  static const mIngredients = 'Ingredients';
+  static const mFssai = 'FSSAI number';
+  static const mDate = 'Best-before date';
+  static const mQty = 'Net quantity';
+  static const mMrp = 'MRP';
+  static const mMaker = 'Manufacturer';
+  static const mBis = 'BIS mark';
+  static const mSpecs = 'Capacity / specs';
+  static const mOrigin = 'Country of origin';
 }

@@ -16,8 +16,48 @@ import 'check_provider.dart';
 // SCREEN
 // ═══════════════════════════════════════════════════════════════════════════
 
-class AddSourcesScreen extends StatelessWidget {
+class AddSourcesScreen extends StatefulWidget {
   const AddSourcesScreen({super.key});
+  @override
+  State<AddSourcesScreen> createState() => _AddSourcesScreenState();
+}
+
+class _AddSourcesScreenState extends State<AddSourcesScreen> {
+  final _link = TextEditingController();
+
+  @override
+  void dispose() {
+    _link.dispose();
+    super.dispose();
+  }
+
+  Future<void> _runLink(BuildContext context) async {
+    final text = _link.text.trim();
+    if (text.isEmpty) return;
+    FocusScope.of(context).unfocus();
+    final p = context.read<CheckProvider>();
+    await p.runSharedLink(text);
+    if (!context.mounted) return;
+    if (p.state == CheckState.done) {
+      Navigator.pushNamed(context, AppRoutes.report);
+    } else if (p.state == CheckState.idle && p.error != null) {
+      _snack(context, p.error!, AppColors.problem);
+    }
+  }
+
+  void _snack(BuildContext context, String msg, Color color) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(msg, style: const TextStyle(color: Colors.white)),
+        backgroundColor: color,
+        behavior: SnackBarBehavior.floating,
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.all(Radius.circular(20)),
+        ),
+        margin: const EdgeInsets.all(20),
+      ),
+    );
+  }
 
   Future<void> _pick(BuildContext context, ImageSource src) async {
     final p = context.read<CheckProvider>();
@@ -103,6 +143,29 @@ class AddSourcesScreen extends StatelessWidget {
                       onPressed: () => _pick(context, ImageSource.gallery),
                     ),
                     const SizedBox(height: 16),
+                    TextField(
+                      controller: _link,
+                      keyboardType: TextInputType.url,
+                      textInputAction: TextInputAction.go,
+                      onSubmitted: loading ? null : (_) => _runLink(context),
+                      decoration: InputDecoration(
+                        labelText: S.pasteLink,
+                        hintText: S.pasteHint,
+                        prefixIcon: const Icon(Icons.link),
+                        filled: true,
+                        fillColor: Colors.white,
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(20),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    BigButton(
+                      icon: Icons.travel_explore,
+                      label: S.checkLink,
+                      filled: false,
+                      onPressed: loading ? null : () => _runLink(context),
+                    ),
                     const SizedBox(height: 8),
                     const Text(
                       S.multiTip,

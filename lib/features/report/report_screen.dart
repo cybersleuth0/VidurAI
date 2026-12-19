@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/app_strings.dart';
@@ -151,6 +152,38 @@ class ReportScreen extends StatelessWidget {
           child: Text('✅ ${S.noProblems}', style: TextStyle(fontSize: 18)),
         ),
       for (final i in r.issues) _IssueCard(i),
+      if (r.webSources.isNotEmpty || r.searchQueries.isNotEmpty) ...[
+        const _H2(S.webTitle),
+        if (r.webSources.isNotEmpty) ...[
+          const Text(
+            S.webSources,
+            style: TextStyle(fontSize: 14, color: AppColors.muted),
+          ),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [for (final s in r.webSources) _SourceChip(s)],
+          ),
+        ],
+        if (r.searchQueries.isNotEmpty) ...[
+          const SizedBox(height: 12),
+          // shortcut: Grounding ToS wants the rendered searchEntryPoint; we show the queries instead. Upgrade with a WebView later.
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final q in r.searchQueries)
+                Chip(
+                  avatar: const Icon(Icons.search, size: 18),
+                  label: Text('${S.googleSearch}: $q'),
+                  backgroundColor: Colors.white,
+                  side: const BorderSide(color: AppColors.border),
+                ),
+            ],
+          ),
+        ],
+      ],
       if (r.claims.isNotEmpty) ...[
         const _H2(S.claims),
         AppCard(
@@ -198,8 +231,14 @@ class ReportScreen extends StatelessWidget {
 // WIDGETS
 // ═══════════════════════════════════════════════════════════════════════════
 
-const _typeIcon = {'conflict': '❌', 'missing': '🚫', 'inconsistent': '⚠️'};
+const _typeIcon = {
+  'recall': '🚨',
+  'conflict': '❌',
+  'missing': '🚫',
+  'inconsistent': '⚠️',
+};
 const _typeLabel = {
+  'recall': 'Web alert',
   'conflict': S.conflict,
   'missing': S.missing,
   'inconsistent': S.inconsistent,
@@ -216,6 +255,34 @@ const _tagLabel = {
   'unproven': S.unproven,
   'missing': S.missing,
 };
+
+// No url_launcher dependency: a source chip shows the site and copies its link on tap.
+class _SourceChip extends StatelessWidget {
+  const _SourceChip(this.s);
+  final Map<String, dynamic> s;
+
+  @override
+  Widget build(BuildContext context) => ActionChip(
+    avatar: const Icon(Icons.link, size: 18),
+    label: Text('${s['title']}'),
+    backgroundColor: Colors.white,
+    side: const BorderSide(color: AppColors.border),
+    onPressed: () {
+      Clipboard.setData(ClipboardData(text: '${s['uri']}'));
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(S.linkCopied, style: TextStyle(color: Colors.white)),
+          backgroundColor: AppColors.ink,
+          behavior: SnackBarBehavior.floating,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.all(Radius.circular(20)),
+          ),
+          margin: EdgeInsets.all(20),
+        ),
+      );
+    },
+  );
+}
 
 class _H2 extends StatelessWidget {
   const _H2(this.t);
@@ -256,7 +323,7 @@ class _IssueCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final bar = switch (i.type) {
-      'conflict' => AppColors.problem,
+      'conflict' || 'recall' => AppColors.problem,
       'inconsistent' => AppColors.accent,
       _ => AppColors.careful,
     };

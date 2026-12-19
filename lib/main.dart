@@ -6,6 +6,7 @@ import 'core/app_routes.dart';
 import 'core/app_strings.dart';
 import 'core/app_theme.dart';
 import 'features/add_sources/check_provider.dart';
+import 'features/overlay/overlay_service.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -25,6 +26,7 @@ void main() {
       ),
     );
   }
+  OverlayService.init();
   runApp(
     ChangeNotifierProvider(
       create: (_) => CheckProvider(),

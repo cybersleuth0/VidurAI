@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 
 import '../models/product_report.dart';
 import 'gemini_service.dart';
+import 'research_service.dart';
 import 'rules_engine.dart';
 import 'text_check_service.dart';
 
@@ -14,18 +15,27 @@ export 'text_check_service.dart' show NoLabelTextException;
 String? firstUrl(String text) =>
     RegExp(r'https?://[^\s]+').firstMatch(text)?.group(0);
 
+// shortcut: Google Search grounding needs paid tier; flip to true after Blaze billing.
+const webResearchEnabled = false;
+
 /// Single entry point for data: Gemini extraction, rules.json, bundled samples.
 class ProductRepository {
   ProductRepository({
     GeminiService? gemini,
     AssetBundle? bundle,
     TextCheckService? textCheck,
-  }) : _gemini = gemini ?? const GeminiService(),
+    ResearchService? research,
+    bool? webResearch,
+  }) : _webResearch = webResearch ?? webResearchEnabled,
+       _research = research ?? const ResearchService(),
+       _gemini = gemini ?? const GeminiService(),
        _textCheck = textCheck ?? const TextCheckService(),
        _bundle = bundle ?? rootBundle;
 
   final GeminiService _gemini;
   final TextCheckService _textCheck;
+  final ResearchService _research;
+  final bool _webResearch;
   final AssetBundle _bundle;
   RulesEngine? _engine;
 
@@ -34,37 +44,47 @@ class ProductRepository {
         as Map<String, dynamic>,
   );
 
-  /// Throws [NoLabelTextException] when the image has (almost) no text. A plugin failure is
-  /// logged and skipped so the pre-check never blocks the demo.
-  Future<void> _requireText(Uint8List bytes) async {
-    if (!await _hasText(bytes)) throw const NoLabelTextException();
-  }
-
-  Future<bool> _hasText(Uint8List bytes) async {
+  /// ML Kit char count; a plugin failure counts as plenty so it never blocks.
+  Future<int> _chars(Uint8List bytes) async {
     try {
-      // shortcut: 15-char threshold tuned by eye, tune on real demo photos
-      return await _textCheck.countTextChars(bytes) >= 15;
+      return await _textCheck.countTextChars(bytes);
     } catch (e) {
       debugPrint('text pre-check failed, continuing: $e');
-      return true;
+      return 1 << 20;
     }
   }
+
+  // shortcut: 15-char threshold tuned by eye, tune on real demo photos
+  Future<bool> _hasText(Uint8List bytes) async => await _chars(bytes) >= 15;
+
+  /// ML Kit text gate + Gemini extraction (no rules). Adds `_text_chars` (ML Kit count) for the bubble guide.
+  Future<Map<String, dynamic>> extractImage(
+    Uint8List bytes, {
+    required String sourceLabel,
+    required String sourceType,
+  }) async {
+    final chars = await _chars(bytes);
+    if (chars < 15) throw const NoLabelTextException();
+    final e = await _gemini.extract(
+      bytes,
+      sourceLabel: sourceLabel,
+      sourceType: sourceType,
+    );
+    return {...e, '_text_chars': chars};
+  }
+
+  /// Rules (+ web research when enabled) over extractions -> report.
+  Future<ProductReport> evaluate(List<Map<String, dynamic>> extractions) =>
+      _evaluateWithWeb(extractions);
 
   /// Photo -> Gemini -> rules engine -> report.
   Future<ProductReport> checkImage(
     Uint8List bytes, {
     required String sourceLabel,
     required String sourceType,
-  }) async {
-    await _requireText(bytes);
-    final extraction = await _gemini.extract(
-      bytes,
-      sourceLabel: sourceLabel,
-      sourceType: sourceType,
-    );
-    final engine = await _rulesEngine();
-    return ProductReport.fromJson(engine.evaluate([extraction]));
-  }
+  }) async => evaluate([
+    await extractImage(bytes, sourceLabel: sourceLabel, sourceType: sourceType),
+  ]);
 
   /// Several images (screenshots by default, or pack photos) -> one extraction each -> ONE merged report.
   Future<ProductReport> checkImages(
@@ -86,29 +106,71 @@ class ProductRepository {
           sourceType: sourceType,
         ),
     ]);
-    final engine = await _rulesEngine();
-    return ProductReport.fromJson(engine.evaluate(extractions));
+    return _evaluateWithWeb(extractions);
   }
 
-  /// Shared product link -> Gemini URL context -> report.
-  /// Throws [LinkUnreadableException] when the page could not be read into real data.
-  Future<ProductReport> checkLink(String url) async {
-    final host = Uri.tryParse(url)?.host ?? '';
-    final label = host.contains('amazon') || host.contains('amzn')
-        ? 'Amazon link'
-        : host.contains('flipkart') || host.contains('fkrt')
-        ? 'Flipkart link'
-        : 'Shared link';
-    final e = await _gemini.extractFromUrl(url, sourceLabel: label);
-    final f = e['fields'] as Map;
-    final hasName = (e['name'] as String?)?.trim().isNotEmpty ?? false;
-    final hasFact =
-        f['mrp'] != null ||
-        f['net_qty_value'] != null ||
-        f['manufacturer'] != null;
-    if (!hasName && !hasFact) throw const LinkUnreadableException();
+  /// Label extractions + web research on the same product -> ONE report. Research failure never breaks the label report.
+  Future<ProductReport> _evaluateWithWeb(
+    List<Map<String, dynamic>> labels,
+  ) async {
     final engine = await _rulesEngine();
-    return ProductReport.fromJson(engine.evaluate([e]));
+    Map<String, dynamic>? web;
+    try {
+      // shortcut: query comes from the first extraction that has a name; multi-product mixes are not handled.
+      final query = labels
+          .map(queryFromExtraction)
+          .firstWhere((q) => q.isNotEmpty, orElse: () => '');
+      if (_webResearch && query.isNotEmpty) {
+        final r = await _research.research(query: query);
+        if (researchFoundProduct(r)) web = r;
+      }
+    } catch (e) {
+      debugPrint('research failed, label-only report: $e');
+    }
+    return _report(engine, labels, web);
+  }
+
+  /// Rules engine over label sources (+ web as one extra source); web alerts and sources ride along on the report.
+  ProductReport _report(
+    RulesEngine engine,
+    List<Map<String, dynamic>> labels,
+    Map<String, dynamic>? web,
+  ) {
+    final json = engine.evaluate([...labels, ?web]);
+    if (web != null) {
+      final site = web['source_label'] as String;
+      json['issues'] = [
+        for (final a in (web['alerts'] as List).cast<Map>())
+          {
+            'type': 'recall',
+            'severity': 'high',
+            'title': a['title'],
+            'detail': a['detail'],
+            'citation': a['uri'],
+            'sources': [site],
+          },
+        ...json['issues'] as List,
+      ];
+      json['web_sources'] = web['sources'];
+      json['search_queries'] = web['searchQueries'];
+    }
+    return ProductReport.fromJson(json);
+  }
+
+  /// Shared product text/link -> web research (Google Search grounding) -> report from the web source only.
+  /// Throws [LinkUnreadableException] when no product query can be made or nothing is found.
+  Future<ProductReport> checkLink(String shared) async {
+    if (!_webResearch) throw const LinkUnreadableException();
+    var query = productQueryFromShare(shared);
+    final url = firstUrl(shared);
+    if (query == null && url != null && isShortLink(url)) {
+      final full = await resolveShortLink(url);
+      if (full != null) query = productQueryFromShare(full);
+    }
+    if (query == null) throw const LinkUnreadableException();
+    final web = await _research.research(query: query);
+    if (!researchFoundProduct(web)) throw const LinkUnreadableException();
+    return _report(await _rulesEngine(), [], web);
   }
 
   /// Bundled demo sample (no AI): asset array -> rules engine -> report.

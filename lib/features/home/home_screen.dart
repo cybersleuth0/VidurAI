@@ -12,8 +12,10 @@ import '../../core/app_strings.dart';
 import '../../core/app_theme.dart';
 import '../../core/widgets.dart';
 import '../add_sources/check_provider.dart';
+import '../analysis/data/app_error.dart';
 import '../analysis/data/product_repository.dart' show firstUrl;
 import '../analysis/models/product_report.dart';
+import '../overlay/overlay_service.dart';
 
 // ═══════════════════════════════════════════════════════════════════════════
 // SCREEN
@@ -57,6 +59,17 @@ class _HomeScreenState extends State<HomeScreen> {
         margin: const EdgeInsets.all(20),
       ),
     );
+  }
+
+  Future<void> _startBubble() async {
+    try {
+      final r = await OverlayService.start();
+      if (!mounted) return;
+      if (r == 'needs_overlay') _snack(S.bubbleAllow, AppColors.ink);
+      if (r == 'started') _snack(S.bubbleOn, AppColors.ok);
+    } catch (e, st) {
+      if (mounted) _snack(friendlyError(e, st), AppColors.problem);
+    }
   }
 
   /// "Share to VidurAI": screenshots -> merged report, or a product link -> report.
@@ -168,11 +181,10 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
               const SizedBox(height: 10),
               BigButton(
-                icon: Icons.balance,
-                label: S.compare,
+                icon: Icons.bubble_chart,
+                label: S.bubble,
                 filled: false,
-                onPressed: () =>
-                    Navigator.pushNamed(context, AppRoutes.compare),
+                onPressed: _startBubble,
               ),
               const SizedBox(height: 20),
               _H2(S.how),

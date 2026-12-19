@@ -21,7 +21,9 @@ class ProductReport {
       facts = jsonMaps(j['facts']).map(Fact.fromJson).toList(),
       issues = jsonMaps(j['issues']).map(Issue.fromJson).toList(),
       claims = jsonMaps(j['claims']).map(Claim.fromJson).toList(),
-      safety = jsonMaps(j['safety']).map(Safety.fromJson).toList();
+      safety = jsonMaps(j['safety']).map(Safety.fromJson).toList(),
+      webSources = jsonMaps(j['web_sources']),
+      searchQueries = jsonStrings(j['search_queries']);
   final String? id;
   final String name;
   final String? category;
@@ -33,4 +35,7 @@ class ProductReport {
   final List<Issue> issues;
   final List<Claim> claims;
   final List<Safety> safety;
+  final List<Map<String, dynamic>>
+  webSources; // {title, uri} from Google Search grounding
+  final List<String> searchQueries;
 }
