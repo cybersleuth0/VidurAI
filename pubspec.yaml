@@ -41,6 +41,7 @@ dependencies:
   provider: ^6.1.6
   image_picker: ^1.2.4
   receive_sharing_intent: 1.8.1 # 1.9.0 needs compileSdk 37 (AGP 9.0.1 max is 36)
+  google_mlkit_text_recognition: 1.0.3 # pinned: 1.0.x is compileSdk 36 + explicit Kotlin JVM 11 (0.15.x is compileSdk 35)
 
 dev_dependencies:
   flutter_test:

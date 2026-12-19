@@ -21,6 +21,9 @@ class CheckProvider extends ChangeNotifier {
 
   void setImage(Uint8List bytes) {
     image = bytes;
+    // New photo replaces any old error card.
+    if (state == CheckState.error) state = CheckState.idle;
+    error = null;
     notifyListeners();
   }
 
@@ -51,6 +54,9 @@ class CheckProvider extends ChangeNotifier {
         sourceType: isListing ? 'listing' : 'pack',
       );
       state = CheckState.done;
+    } on NoLabelTextException {
+      error = S.noLabelText;
+      state = CheckState.error;
     } catch (e) {
       debugPrint('runCheck failed: $e');
       error = e.toString().replaceFirst('Exception: ', '');
@@ -79,6 +85,9 @@ class CheckProvider extends ChangeNotifier {
     } on LinkUnreadableException {
       error = S.linkUnreadable;
       state = CheckState.idle;
+    } on NoLabelTextException {
+      error = S.noLabelText;
+      state = CheckState.error;
     } catch (e) {
       debugPrint('runShared failed: $e');
       error = e.toString().replaceFirst('Exception: ', '');

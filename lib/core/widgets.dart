@@ -226,3 +226,71 @@ class BigButton extends StatelessWidget {
           );
   }
 }
+
+/// Gradient line that sweeps top↔bottom over [child] while [active] (Home live-scan + Add overlay).
+class ScanLine extends StatefulWidget {
+  const ScanLine({super.key, required this.child, this.active = true});
+  final Widget child;
+  final bool active;
+
+  @override
+  State<ScanLine> createState() => _ScanLineState();
+}
+
+class _ScanLineState extends State<ScanLine>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 2400),
+  );
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.active) _c.repeat(reverse: true);
+  }
+
+  @override
+  void didUpdateWidget(ScanLine old) {
+    super.didUpdateWidget(old);
+    if (widget.active && !_c.isAnimating) _c.repeat(reverse: true);
+    if (!widget.active) _c.stop();
+  }
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Stack(
+      children: [
+        widget.child,
+        if (widget.active)
+          Positioned.fill(
+            child: IgnorePointer(
+              child: AnimatedBuilder(
+                animation: _c,
+                builder: (_, _) => Align(
+                  alignment: Alignment(0, -1 + 2 * _c.value),
+                  child: Container(
+                    height: 3,
+                    decoration: const BoxDecoration(
+                      gradient: LinearGradient(
+                        colors: [AppColors.aiStart, AppColors.aiEnd],
+                      ),
+                      boxShadow: [
+                        BoxShadow(color: AppColors.aiStart, blurRadius: 14),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+}

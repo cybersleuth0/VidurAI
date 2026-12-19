@@ -428,8 +428,7 @@ class _LiveScan extends StatefulWidget {
   State<_LiveScan> createState() => _LiveScanState();
 }
 
-class _LiveScanState extends State<_LiveScan>
-    with SingleTickerProviderStateMixin {
+class _LiveScanState extends State<_LiveScan> {
   static const _data = [
     (
       '🔋',
@@ -461,10 +460,6 @@ class _LiveScanState extends State<_LiveScan>
   static const _tabs = [S.tSpecs, S.tSources, S.tSafety];
   static const _icons = ['📐', '🔗', '🛡️'];
 
-  late final AnimationController _scan = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 2400),
-  )..repeat(reverse: true);
   Timer? _timer;
   int _item = 0, _chars = 0, _tab = 0, _hold = 0;
 
@@ -492,7 +487,6 @@ class _LiveScanState extends State<_LiveScan>
   @override
   void dispose() {
     _timer?.cancel();
-    _scan.dispose();
     super.dispose();
   }
 
@@ -506,126 +500,103 @@ class _LiveScanState extends State<_LiveScan>
         border: Border.all(color: AppColors.border),
       ),
       clipBehavior: Clip.antiAlias,
-      child: Stack(
-        children: [
-          Padding(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text(
-                  '● ${S.live}',
-                  style: TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w700,
-                    color: AppColors.accent,
-                  ),
+      child: ScanLine(
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                '● ${S.live}',
+                style: TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.accent,
                 ),
-                const SizedBox(height: 10),
-                Row(
-                  children: [
-                    Container(
-                      width: 56,
-                      height: 70,
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(12),
-                        gradient: const LinearGradient(
-                          colors: [AppColors.aiStart, AppColors.aiEnd],
-                        ),
+              ),
+              const SizedBox(height: 10),
+              Row(
+                children: [
+                  Container(
+                    width: 56,
+                    height: 70,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(12),
+                      gradient: const LinearGradient(
+                        colors: [AppColors.aiStart, AppColors.aiEnd],
                       ),
-                      child: Text(d.$1, style: const TextStyle(fontSize: 28)),
                     ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            d.$2,
+                    child: Text(d.$1, style: const TextStyle(fontSize: 28)),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          d.$2,
+                          style: const TextStyle(
+                            fontWeight: FontWeight.w800,
+                            fontSize: 18,
+                          ),
+                        ),
+                        SizedBox(
+                          height: 54,
+                          child: Text(
+                            '${d.$3.substring(0, _chars)}|',
                             style: const TextStyle(
-                              fontWeight: FontWeight.w800,
+                              fontWeight: FontWeight.w700,
                               fontSize: 18,
                             ),
                           ),
-                          SizedBox(
-                            height: 54,
-                            child: Text(
-                              '${d.$3.substring(0, _chars)}|',
-                              style: const TextStyle(
-                                fontWeight: FontWeight.w700,
-                                fontSize: 18,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 10),
-                Row(
-                  children: [
-                    for (final (i, t) in _tabs.indexed)
-                      Expanded(
-                        child: Container(
-                          margin: EdgeInsets.only(right: i < 2 ? 6 : 0),
-                          height: 44,
-                          alignment: Alignment.center,
-                          decoration: BoxDecoration(
-                            color: _tab == i
-                                ? AppColors.accent
-                                : AppColors.surface,
-                            borderRadius: BorderRadius.circular(99),
-                          ),
-                          child: Text(
-                            t,
-                            style: TextStyle(
-                              fontWeight: FontWeight.w600,
-                              fontSize: 16,
-                              color: _tab == i ? Colors.white : AppColors.ink,
-                            ),
-                          ),
                         ),
-                      ),
-                  ],
-                ),
-                const SizedBox(height: 10),
-                SizedBox(
-                  height: 56,
-                  child: Text(
-                    '${_icons[_tab]} ${d.$4[_tab]}',
-                    style: const TextStyle(
-                      fontSize: 16,
-                      color: Color(0xFF3A4266),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          Positioned.fill(
-            child: IgnorePointer(
-              child: AnimatedBuilder(
-                animation: _scan,
-                builder: (_, _) => Align(
-                  alignment: Alignment(0, -1 + 2 * _scan.value),
-                  child: Container(
-                    height: 3,
-                    decoration: const BoxDecoration(
-                      gradient: LinearGradient(
-                        colors: [AppColors.aiStart, AppColors.aiEnd],
-                      ),
-                      boxShadow: [
-                        BoxShadow(color: AppColors.aiStart, blurRadius: 14),
                       ],
                     ),
                   ),
+                ],
+              ),
+              const SizedBox(height: 10),
+              Row(
+                children: [
+                  for (final (i, t) in _tabs.indexed)
+                    Expanded(
+                      child: Container(
+                        margin: EdgeInsets.only(right: i < 2 ? 6 : 0),
+                        height: 44,
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          color: _tab == i
+                              ? AppColors.accent
+                              : AppColors.surface,
+                          borderRadius: BorderRadius.circular(99),
+                        ),
+                        child: Text(
+                          t,
+                          style: TextStyle(
+                            fontWeight: FontWeight.w600,
+                            fontSize: 16,
+                            color: _tab == i ? Colors.white : AppColors.ink,
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+              const SizedBox(height: 10),
+              SizedBox(
+                height: 56,
+                child: Text(
+                  '${_icons[_tab]} ${d.$4[_tab]}',
+                  style: const TextStyle(
+                    fontSize: 16,
+                    color: Color(0xFF3A4266),
+                  ),
                 ),
               ),
-            ),
+            ],
           ),
-        ],
+        ),
       ),
     );
   }

@@ -42,6 +42,8 @@ class S {
   ];
   static const linkUnreadable =
       "Couldn't read this page. Share 2 screenshots of the product instead.";
+  static const noLabelText =
+      "We couldn't find any label text. Move closer, use good light, and keep the label flat.";
   static const maxShared = 'Only the first 3 screenshots are used.';
   static const errorTitle = "Couldn't check this product";
   static const ok = 'Looks OK';

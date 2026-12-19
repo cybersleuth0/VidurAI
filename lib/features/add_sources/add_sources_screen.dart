@@ -1,4 +1,6 @@
 import 'dart:async';
+import 'dart:typed_data';
+import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
@@ -98,7 +100,11 @@ class AddSourcesScreen extends StatelessWidget {
                           border: Border.all(color: AppColors.border),
                         ),
                         clipBehavior: Clip.antiAlias,
-                        child: Image.memory(p.image!, fit: BoxFit.contain),
+                        child: ScanLine(
+                          child: SizedBox.expand(
+                            child: Image.memory(p.image!, fit: BoxFit.contain),
+                          ),
+                        ),
                       ),
                     const SizedBox(height: 16),
                     SegmentedButton<bool>(
@@ -171,7 +177,7 @@ class AddSourcesScreen extends StatelessWidget {
                 ),
               ),
             ),
-            if (loading) const _PipelineOverlay(),
+            if (loading) _PipelineOverlay(image: p.image),
           ],
         ),
       ),
@@ -185,7 +191,8 @@ class AddSourcesScreen extends StatelessWidget {
 
 /// Purely visual 5-step progress while Gemini + rules run.
 class _PipelineOverlay extends StatefulWidget {
-  const _PipelineOverlay();
+  const _PipelineOverlay({this.image});
+  final Uint8List? image;
   @override
   State<_PipelineOverlay> createState() => _PipelineOverlayState();
 }
@@ -211,87 +218,112 @@ class _PipelineOverlayState extends State<_PipelineOverlay> {
 
   @override
   Widget build(BuildContext context) {
+    final w = (MediaQuery.sizeOf(context).width - 48).clamp(0.0, 320.0);
     return Positioned.fill(
-      child: Container(
-        color: AppColors.bg.withValues(alpha: 0.96),
-        padding: const EdgeInsets.all(30),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Container(
-              width: 40,
-              height: 40,
-              alignment: Alignment.center,
-              margin: const EdgeInsets.only(bottom: 20),
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(12),
-                gradient: const LinearGradient(
-                  colors: [AppColors.aiStart, AppColors.aiEnd],
-                ),
-              ),
-              child: const Text(
-                'V',
-                style: TextStyle(
+      child: PopScope(
+        canPop: false,
+        child: BackdropFilter(
+          filter: ui.ImageFilter.blur(sigmaX: 4, sigmaY: 4),
+          // Opaque to hits so nothing behind is tappable while loading.
+          child: ColoredBox(
+            color: AppColors.ink.withValues(alpha: 0.45),
+            child: Center(
+              child: Container(
+                width: w,
+                padding: const EdgeInsets.all(20),
+                decoration: BoxDecoration(
                   color: Colors.white,
-                  fontWeight: FontWeight.w800,
-                  fontSize: 22,
+                  borderRadius: BorderRadius.circular(20),
+                  border: Border.all(color: AppColors.border),
+                  boxShadow: [
+                    BoxShadow(
+                      color: AppColors.ink.withValues(alpha: 0.18),
+                      blurRadius: 24,
+                      offset: const Offset(0, 8),
+                    ),
+                  ],
+                ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    if (widget.image != null)
+                      Container(
+                        height: 110,
+                        width: double.infinity,
+                        margin: const EdgeInsets.only(bottom: 16),
+                        decoration: BoxDecoration(
+                          color: AppColors.bg,
+                          borderRadius: BorderRadius.circular(14),
+                          border: Border.all(color: AppColors.border),
+                        ),
+                        clipBehavior: Clip.antiAlias,
+                        child: ScanLine(
+                          child: SizedBox.expand(
+                            child: Image.memory(
+                              widget.image!,
+                              fit: BoxFit.contain,
+                            ),
+                          ),
+                        ),
+                      ),
+                    for (final (i, t) in S.steps.indexed)
+                      AnimatedOpacity(
+                        duration: const Duration(milliseconds: 300),
+                        opacity: i <= _step ? 1 : 0.35,
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 5),
+                          child: Row(
+                            children: [
+                              Container(
+                                width: 22,
+                                height: 22,
+                                alignment: Alignment.center,
+                                decoration: BoxDecoration(
+                                  shape: BoxShape.circle,
+                                  color: i < _step ? AppColors.ok : null,
+                                  border: Border.all(
+                                    color: i < _step
+                                        ? AppColors.ok
+                                        : (i == _step
+                                              ? AppColors.accent
+                                              : AppColors.border),
+                                    width: 2,
+                                  ),
+                                ),
+                                child: i < _step
+                                    ? const Icon(
+                                        Icons.check,
+                                        size: 13,
+                                        color: Colors.white,
+                                      )
+                                    : i == _step
+                                    ? const SizedBox(
+                                        width: 10,
+                                        height: 10,
+                                        child: CircularProgressIndicator(
+                                          strokeWidth: 2,
+                                        ),
+                                      )
+                                    : null,
+                              ),
+                              const SizedBox(width: 12),
+                              Text(
+                                t,
+                                style: const TextStyle(
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                  ],
                 ),
               ),
             ),
-            for (final (i, t) in S.steps.indexed)
-              AnimatedOpacity(
-                duration: const Duration(milliseconds: 300),
-                opacity: i <= _step ? 1 : 0.35,
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 12),
-                  child: Row(
-                    children: [
-                      Container(
-                        width: 34,
-                        height: 34,
-                        alignment: Alignment.center,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          color: i < _step ? AppColors.ok : null,
-                          border: Border.all(
-                            color: i < _step
-                                ? AppColors.ok
-                                : (i == _step
-                                      ? AppColors.accent
-                                      : AppColors.border),
-                            width: 2,
-                          ),
-                        ),
-                        child: i < _step
-                            ? const Icon(
-                                Icons.check,
-                                size: 18,
-                                color: Colors.white,
-                              )
-                            : i == _step
-                            ? const SizedBox(
-                                width: 16,
-                                height: 16,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2.5,
-                                ),
-                              )
-                            : null,
-                      ),
-                      const SizedBox(width: 14),
-                      Text(
-                        t,
-                        style: const TextStyle(
-                          fontSize: 19,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-          ],
+          ),
         ),
       ),
     );
