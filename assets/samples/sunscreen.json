@@ -1,0 +1,97 @@
+[
+  {
+    "source_label": "Pack photo",
+    "source_type": "pack",
+    "name": "SunSafe SPF 50",
+    "category": "cosmetic",
+    "fields": {
+      "generic_name": "Sunscreen lotion",
+      "brand": "SunSafe",
+      "net_qty_value": 50,
+      "net_qty_unit": "ml",
+      "mrp": 449,
+      "selling_price": null,
+      "unit_sale_price": "₹8.98 per ml",
+      "mfg_date": "06/2026",
+      "expiry_or_best_before": "05/2028",
+      "manufacturer": "SunSafe Labs Pvt Ltd, Baddi, Himachal Pradesh",
+      "packer": null,
+      "importer": null,
+      "country_of_origin": "India",
+      "consumer_care": "hello@sunsafe.example, 1800-222-3344",
+      "batch_no": "SS0626A",
+      "fssai_licence": null,
+      "bis_mark": null,
+      "capacity_mah": null,
+      "rated_energy_wh": null,
+      "voltage_v": null
+    },
+    "ingredients": [
+      "Water",
+      "Zinc oxide",
+      "Glycerin",
+      "Niacinamide"
+    ],
+    "nutrition_per_100": {
+      "energy_kcal": null,
+      "protein_g": null,
+      "sugar_g": null,
+      "added_sugar_g": null,
+      "fibre_g": null,
+      "fat_g": null,
+      "sodium_mg": null
+    },
+    "allergens": [],
+    "claims": [
+      "SPF 50",
+      "Dermatologist tested"
+    ],
+    "warnings": [
+      "For external use only"
+    ]
+  },
+  {
+    "source_label": "Nykaa screenshot",
+    "source_type": "listing",
+    "name": "SunSafe SPF 50",
+    "category": "cosmetic",
+    "fields": {
+      "generic_name": "Sunscreen lotion",
+      "brand": null,
+      "net_qty_value": 50,
+      "net_qty_unit": "ml",
+      "mrp": 449,
+      "selling_price": 399,
+      "unit_sale_price": null,
+      "mfg_date": null,
+      "expiry_or_best_before": null,
+      "manufacturer": null,
+      "packer": null,
+      "importer": null,
+      "country_of_origin": null,
+      "consumer_care": null,
+      "batch_no": null,
+      "fssai_licence": null,
+      "bis_mark": null,
+      "capacity_mah": null,
+      "rated_energy_wh": null,
+      "voltage_v": null
+    },
+    "ingredients": [],
+    "nutrition_per_100": {
+      "energy_kcal": null,
+      "protein_g": null,
+      "sugar_g": null,
+      "added_sugar_g": null,
+      "fibre_g": null,
+      "fat_g": null,
+      "sodium_mg": null
+    },
+    "allergens": [],
+    "claims": [
+      "SPF 50",
+      "Dermatologist tested"
+    ],
+    "warnings": []
+  }
+]

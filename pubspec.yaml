@@ -38,6 +38,9 @@ dependencies:
   firebase_ai: ^5.3.0
   firebase_app_check: ^0.5.3
   google_fonts: ^8.2.1
+  provider: ^6.1.6
+  image_picker: ^1.2.4
+  receive_sharing_intent: 1.8.1 # 1.9.0 needs compileSdk 37 (AGP 9.0.1 max is 36)
 
 dev_dependencies:
   flutter_test:
@@ -60,6 +63,9 @@ flutter:
   # included with your application, so that you can use the icons in
   # the material Icons class.
   uses-material-design: true
+  assets:
+    - assets/rules.json
+    - assets/samples/
 
   # To add assets to your application, add an assets section, like this:
   # assets:

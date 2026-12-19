@@ -6,3 +6,63 @@ class AppStrings {
       "Couldn't start the app. Check your internet and try again.";
   static const retry = 'Retry';
 }
+
+/// Home / add / report text (EN only for now).
+class S {
+  static const demo = 'Demo · Sample data';
+  static const h1a = 'Honest advice';
+  static const h1b = 'before you buy.';
+  static const sub =
+      "Add a photo or screenshot. We show what's missing, what conflicts, and what it really means.";
+  static const checkOne = 'Check one product';
+  static const compare = 'Compare products';
+  static const live = 'Live scan';
+  static const tSpecs = 'Specs';
+  static const tSources = 'Sources';
+  static const tSafety = 'Safety';
+  static const how = 'How it works';
+  static const how1 = 'Add photos or screenshots';
+  static const how2 = 'We find missing and wrong details';
+  static const how3 = 'Get a clear verdict and best pick';
+  static const trySample = 'Try a sample';
+  static const trust = "We check what sellers declare. No lab tests.";
+  static const addTitle = 'Add a photo of the product';
+  static const takePhoto = 'Take photo';
+  static const gallery = 'Choose from gallery';
+  static const packPhoto = 'Pack photo';
+  static const screenshot = 'Listing screenshot';
+  static const tip = 'Tip: keep the label in focus and fill the frame.';
+  static const run = 'Run check';
+  static const steps = [
+    'Reading image…',
+    'Extracting facts…',
+    'Checking rules…',
+    'Cross-checking sources…',
+    'Scoring…',
+  ];
+  static const linkUnreadable =
+      "Couldn't read this page. Share 2 screenshots of the product instead.";
+  static const maxShared = 'Only the first 3 screenshots are used.';
+  static const errorTitle = "Couldn't check this product";
+  static const ok = 'Looks OK';
+  static const careful = 'Be careful';
+  static const problem = 'Problems found';
+  static const proven = 'Proven';
+  static const conflict = 'Conflict';
+  static const missing = 'Missing';
+  static const inconsistent = 'Inconsistent';
+  static const unproven = 'Unproven';
+  static const contradicted = 'Contradicted';
+  static const listen = 'Listen';
+  static const top3 = 'Top things to know';
+  static const problems = 'Problems';
+  static const claims = 'Claims';
+  static const facts = 'Key facts';
+  static const safety = 'Safety';
+  static const notGiven = 'Not given';
+  static const noProblems = 'No problems found in what is printed.';
+  static const report = 'Report';
+  static const outOf = '/ 100';
+  static const foot =
+      "Based only on information the sellers provided. We don't test products in a lab.";
+}

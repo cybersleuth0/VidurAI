@@ -1,14 +1,474 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
-// shortcut: placeholder screen, replaced by the real UI build.
+import '../../core/app_strings.dart';
+import '../../core/app_theme.dart';
+import '../../core/widgets.dart';
+import '../add_sources/check_provider.dart';
+import '../analysis/models/claim.dart';
+import '../analysis/models/fact.dart';
+import '../analysis/models/issue.dart';
+import '../analysis/models/product_report.dart';
+
+// ═══════════════════════════════════════════════════════════════════════════
+// SCREEN
+// ═══════════════════════════════════════════════════════════════════════════
+
 class ReportScreen extends StatelessWidget {
   const ReportScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
+    final r = context.watch<CheckProvider>().report;
     return Scaffold(
-      appBar: AppBar(title: const Text('Product report')),
-      body: const Center(child: Text('Product report')),
+      body: GlowBackground(
+        child: SafeArea(
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(18, 12, 18, 40),
+            children: [
+              Row(
+                children: [
+                  IconButton.filledTonal(
+                    onPressed: () => Navigator.pop(context),
+                    icon: const Icon(Icons.arrow_back, size: 26),
+                    style: IconButton.styleFrom(
+                      minimumSize: const Size(48, 48),
+                      backgroundColor: Colors.white,
+                      side: const BorderSide(color: AppColors.border),
+                    ),
+                    tooltip: 'Back',
+                  ),
+                  const SizedBox(width: 12),
+                  const Text(
+                    S.report,
+                    style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 14),
+              if (r == null)
+                const Text(
+                  'Nothing to show yet.',
+                  style: TextStyle(fontSize: 18),
+                )
+              else
+                ..._body(r),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  List<Widget> _body(ProductReport r) {
+    final v = VerdictStyle.of(r.verdict);
+    return [
+      Text(
+        r.name,
+        style: const TextStyle(
+          fontSize: 26,
+          fontWeight: FontWeight.w800,
+          height: 1.15,
+        ),
+      ),
+      const SizedBox(height: 14),
+      Container(
+        padding: const EdgeInsets.all(18),
+        decoration: BoxDecoration(
+          color: v.bg,
+          borderRadius: BorderRadius.circular(24),
+        ),
+        child: Row(
+          children: [
+            ScoreRing(score: r.score, color: v.color),
+            const SizedBox(width: 16),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    '${v.icon} ${v.label}',
+                    style: TextStyle(
+                      fontSize: 26,
+                      fontWeight: FontWeight.w800,
+                      color: v.color,
+                    ),
+                  ),
+                  Text(
+                    '${r.score} ${S.outOf}',
+                    style: TextStyle(
+                      color: v.color,
+                      fontWeight: FontWeight.w600,
+                      fontSize: 18,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+      const SizedBox(height: 14),
+      if (r.summary.isNotEmpty)
+        AppCard(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                S.top3,
+                style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
+              ),
+              const SizedBox(height: 8),
+              for (final s in r.summary)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 6),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text('•  ', style: TextStyle(fontSize: 18)),
+                      Expanded(
+                        child: Text(s, style: const TextStyle(fontSize: 18)),
+                      ),
+                    ],
+                  ),
+                ),
+            ],
+          ),
+        ),
+      const Wrap(
+        spacing: 8,
+        runSpacing: 8,
+        children: [
+          _Legend('✅', S.proven),
+          _Legend('❌', S.conflict),
+          _Legend('🚫', S.missing),
+          _Legend('⚠️', S.inconsistent),
+        ],
+      ),
+      _H2('${S.problems} (${r.issues.length})'),
+      if (r.issues.isEmpty)
+        const AppCard(
+          child: Text('✅ ${S.noProblems}', style: TextStyle(fontSize: 18)),
+        ),
+      for (final i in r.issues) _IssueCard(i),
+      if (r.claims.isNotEmpty) ...[
+        const _H2(S.claims),
+        AppCard(
+          child: Column(children: [for (final c in r.claims) _ClaimRow(c)]),
+        ),
+      ],
+      if (r.facts.isNotEmpty) ...[
+        const _H2(S.facts),
+        AppCard(
+          child: Column(children: [for (final f in r.facts) _FactRow(f)]),
+        ),
+      ],
+      if (r.safety.isNotEmpty) ...[
+        const _H2('🛡️ ${S.safety}'),
+        for (final s in r.safety)
+          AppCard(
+            color: s.isIssue ? AppColors.problemBg : AppColors.surface,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  '${s.isIssue ? '❗ ' : ''}${s.title}',
+                  style: const TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                if (s.detail.isNotEmpty)
+                  Text(s.detail, style: const TextStyle(fontSize: 17)),
+              ],
+            ),
+          ),
+      ],
+      const SizedBox(height: 8),
+      const Text(
+        S.foot,
+        textAlign: TextAlign.center,
+        style: TextStyle(fontSize: 14, color: AppColors.muted),
+      ),
+    ];
+  }
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// WIDGETS
+// ═══════════════════════════════════════════════════════════════════════════
+
+const _typeIcon = {'conflict': '❌', 'missing': '🚫', 'inconsistent': '⚠️'};
+const _typeLabel = {
+  'conflict': S.conflict,
+  'missing': S.missing,
+  'inconsistent': S.inconsistent,
+};
+const _tagIcon = {
+  'proven': '✅',
+  'contradicted': '❌',
+  'unproven': '⚠️',
+  'missing': '🚫',
+};
+const _tagLabel = {
+  'proven': S.proven,
+  'contradicted': S.contradicted,
+  'unproven': S.unproven,
+  'missing': S.missing,
+};
+
+class _H2 extends StatelessWidget {
+  const _H2(this.t);
+  final String t;
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(0, 22, 0, 12),
+    child: Text(
+      t,
+      style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w800),
+    ),
+  );
+}
+
+class _Legend extends StatelessWidget {
+  const _Legend(this.icon, this.label);
+  final String icon;
+  final String label;
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+    decoration: BoxDecoration(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(99),
+      border: Border.all(color: AppColors.border),
+    ),
+    child: Text(
+      '$icon $label',
+      style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
+    ),
+  );
+}
+
+class _IssueCard extends StatelessWidget {
+  const _IssueCard(this.i);
+  final Issue i;
+
+  @override
+  Widget build(BuildContext context) {
+    final bar = switch (i.type) {
+      'conflict' => AppColors.problem,
+      'inconsistent' => AppColors.accent,
+      _ => AppColors.careful,
+    };
+    return Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: AppColors.border),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: IntrinsicHeight(
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Container(width: 6, color: bar),
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      '${_typeIcon[i.type] ?? '⚠️'} ${i.title}',
+                      style: const TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      _typeLabel[i.type] ?? i.type,
+                      style: TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w700,
+                        color: bar,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    if (i.detail.isNotEmpty)
+                      Text(i.detail, style: const TextStyle(fontSize: 17)),
+                    if (i.citation != null && i.citation!.isNotEmpty)
+                      Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 6),
+                        child: Text(
+                          '📜 ${i.citation}',
+                          style: const TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w600,
+                            color: AppColors.accent,
+                          ),
+                        ),
+                      ),
+                    if (i.sources.isNotEmpty)
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 6,
+                        children: [
+                          for (final s in i.sources)
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 10,
+                                vertical: 3,
+                              ),
+                              decoration: BoxDecoration(
+                                color: AppColors.surface,
+                                borderRadius: BorderRadius.circular(99),
+                              ),
+                              child: Text(
+                                s,
+                                style: const TextStyle(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w600,
+                                  color: AppColors.accent,
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _ClaimRow extends StatelessWidget {
+  const _ClaimRow(this.c);
+  final Claim c;
+
+  @override
+  Widget build(BuildContext context) {
+    final style = VerdictStyle.of(switch (c.tag) {
+      'proven' => 'ok',
+      'contradicted' => 'problem',
+      _ => 'careful',
+    });
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 8),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  c.text,
+                  style: const TextStyle(
+                    fontSize: 17,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                if (c.reason != null)
+                  Text(
+                    c.reason!,
+                    style: const TextStyle(
+                      fontSize: 15,
+                      color: AppColors.muted,
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+            decoration: BoxDecoration(
+              color: style.bg,
+              borderRadius: BorderRadius.circular(99),
+            ),
+            child: Text(
+              '${_tagIcon[c.tag] ?? '⚠️'} ${_tagLabel[c.tag] ?? c.tag}',
+              style: TextStyle(
+                fontSize: 14,
+                fontWeight: FontWeight.w700,
+                color: style.color,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _FactRow extends StatelessWidget {
+  const _FactRow(this.f);
+  final Fact f;
+
+  @override
+  Widget build(BuildContext context) {
+    final flag = f.status == 'ok' ? '' : ' ${_typeIcon[f.status] ?? ''}';
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 8),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(
+            flex: 4,
+            child: Text(f.label, style: const TextStyle(fontSize: 16)),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            flex: 5,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Text(
+                  '${f.value ?? '❓ ${S.notGiven}'}$flag',
+                  textAlign: TextAlign.right,
+                  style: const TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                if (f.sources.isNotEmpty)
+                  Wrap(
+                    alignment: WrapAlignment.end,
+                    spacing: 6,
+                    children: [
+                      for (final s in f.sources)
+                        Container(
+                          margin: const EdgeInsets.only(top: 3),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 2,
+                          ),
+                          decoration: BoxDecoration(
+                            color: AppColors.surface,
+                            borderRadius: BorderRadius.circular(99),
+                          ),
+                          child: Text(
+                            s,
+                            style: const TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                              color: AppColors.accent,
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

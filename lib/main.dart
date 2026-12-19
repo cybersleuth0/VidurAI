@@ -1,12 +1,19 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
 import 'core/app_routes.dart';
 import 'core/app_strings.dart';
 import 'core/app_theme.dart';
+import 'features/add_sources/check_provider.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
-  runApp(const VidurApp());
+  runApp(
+    ChangeNotifierProvider(
+      create: (_) => CheckProvider(),
+      child: const VidurApp(),
+    ),
+  );
 }
 
 class VidurApp extends StatelessWidget {

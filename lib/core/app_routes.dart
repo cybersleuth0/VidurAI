@@ -9,7 +9,8 @@ import '../features/splash/splash_screen.dart';
 /// All route names in one place. Screens read their data from CheckProvider,
 /// so no route takes arguments.
 class AppRoutes {
-  static const splash = '/'; // must be '/': initialRoute '/x' also pushes '/' underneath
+  static const splash =
+      '/'; // must be '/': initialRoute '/x' also pushes '/' underneath
   static const home = '/home';
   static const addSources = '/add-sources';
   static const report = '/report';

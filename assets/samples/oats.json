@@ -1,0 +1,114 @@
+[
+  {
+    "source_label": "Amazon screenshot",
+    "source_type": "listing",
+    "name": "NutriCrunch Choco Oats",
+    "category": "food",
+    "fields": {
+      "generic_name": "Chocolate oats breakfast cereal",
+      "brand": "NutriCrunch",
+      "net_qty_value": 500,
+      "net_qty_unit": "g",
+      "mrp": 299,
+      "selling_price": 269,
+      "unit_sale_price": null,
+      "mfg_date": null,
+      "expiry_or_best_before": null,
+      "manufacturer": "NutriCrunch Foods Pvt Ltd, Pune, Maharashtra",
+      "packer": null,
+      "importer": null,
+      "country_of_origin": "India",
+      "consumer_care": "care@nutricrunch.example, 1800-123-4567",
+      "batch_no": null,
+      "fssai_licence": null,
+      "bis_mark": null,
+      "capacity_mah": null,
+      "rated_energy_wh": null,
+      "voltage_v": null
+    },
+    "ingredients": [
+      "Rolled oats",
+      "Sugar",
+      "Cocoa powder",
+      "Milk solids",
+      "Almonds",
+      "Maltodextrin",
+      "Salt"
+    ],
+    "nutrition_per_100": {
+      "energy_kcal": 392,
+      "protein_g": 9.5,
+      "sugar_g": 18,
+      "added_sugar_g": 15,
+      "fibre_g": null,
+      "fat_g": 8,
+      "sodium_mg": 210
+    },
+    "allergens": [
+      "Milk",
+      "Almonds"
+    ],
+    "claims": [
+      "No added sugar",
+      "High fibre",
+      "Made with whole oats"
+    ],
+    "warnings": []
+  },
+  {
+    "source_label": "Pack photo",
+    "source_type": "pack",
+    "name": "NutriCrunch Choco Oats",
+    "category": "food",
+    "fields": {
+      "generic_name": "Chocolate oats breakfast cereal",
+      "brand": "NutriCrunch",
+      "net_qty_value": 450,
+      "net_qty_unit": "g",
+      "mrp": 299,
+      "selling_price": null,
+      "unit_sale_price": null,
+      "mfg_date": "11/2026",
+      "expiry_or_best_before": "Best before 8 months from packing",
+      "manufacturer": "NutriCrunch Foods Pvt Ltd, Plot 12, Chakan MIDC, Pune 410501",
+      "packer": null,
+      "importer": null,
+      "country_of_origin": "India",
+      "consumer_care": "care@nutricrunch.example, 1800-123-4567",
+      "batch_no": "NC2611B",
+      "fssai_licence": "11521999000123",
+      "bis_mark": null,
+      "capacity_mah": null,
+      "rated_energy_wh": null,
+      "voltage_v": null
+    },
+    "ingredients": [
+      "Rolled oats",
+      "Sugar",
+      "Cocoa powder",
+      "Milk solids",
+      "Almonds",
+      "Maltodextrin",
+      "Salt"
+    ],
+    "nutrition_per_100": {
+      "energy_kcal": 392,
+      "protein_g": 9.5,
+      "sugar_g": 18,
+      "added_sugar_g": 15,
+      "fibre_g": null,
+      "fat_g": 8,
+      "sodium_mg": 210
+    },
+    "allergens": [
+      "Milk",
+      "Almonds"
+    ],
+    "claims": [
+      "No added sugar",
+      "High fibre",
+      "Made with whole oats"
+    ],
+    "warnings": []
+  }
+]
