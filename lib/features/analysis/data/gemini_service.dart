@@ -43,7 +43,7 @@ class LinkUnreadableException implements Exception {
   String toString() => "Couldn't read this page.";
 }
 
-/// Photo -> Extraction map (shape in CONTEXT / rules engine). Throws a readable String-message Exception.
+/// Photo -> Extraction map (shape in CONTEXT / rules engine). Errors bubble up typed (Timeout, FormatException, firebase_ai) for friendlyError.
 class GeminiService {
   const GeminiService();
 
@@ -52,44 +52,27 @@ class GeminiService {
     required String sourceLabel,
     required String sourceType, // 'pack' | 'listing'
   }) async {
-    try {
-      // shortcut: no responseSchema, JSON mime type + shape in the prompt is enough; add a Schema if output drifts.
-      final model = FirebaseAI.googleAI().generativeModel(
-        model: geminiModel,
-        generationConfig: GenerationConfig(
-          responseMimeType: 'application/json',
-          temperature: 0,
-        ),
-      );
-      final res = await model
-          .generateContent([
-            Content.multi([
-              TextPart(_prompt),
-              InlineDataPart(
-                // Shared screenshots are often PNG; camera/gallery picks are JPEG.
-                bytes.length > 1 && bytes[0] == 0x89
-                    ? 'image/png'
-                    : 'image/jpeg',
-                bytes,
-              ),
-            ]),
-          ])
-          .timeout(_timeout);
-      return _parse(res.text, sourceLabel, sourceType);
-    } on FormatException catch (e) {
-      throw Exception(
-        "Couldn't read this photo (${e.message}). Try a clearer photo with the label in focus.",
-      );
-    } catch (e) {
-      final m = e.toString();
-      if (m.contains('TimeoutException')) {
-        throw Exception(
-          'This is taking too long. Check your internet and try again.',
-        );
-      }
-      debugPrint('extract failed: $m');
-      throw Exception("Couldn't check this photo. Please try again.");
-    }
+    // shortcut: no responseSchema, JSON mime type + shape in the prompt is enough; add a Schema if output drifts.
+    final model = FirebaseAI.googleAI().generativeModel(
+      model: geminiModel,
+      generationConfig: GenerationConfig(
+        responseMimeType: 'application/json',
+        temperature: 0,
+      ),
+    );
+    final res = await model
+        .generateContent([
+          Content.multi([
+            TextPart(_prompt),
+            InlineDataPart(
+              // Shared screenshots are often PNG; camera/gallery picks are JPEG.
+              bytes.length > 1 && bytes[0] == 0x89 ? 'image/png' : 'image/jpeg',
+              bytes,
+            ),
+          ]),
+        ])
+        .timeout(_timeout);
+    return _parse(res.text, sourceLabel, sourceType);
   }
 
   /// Product page URL -> Extraction map via the URL context tool.

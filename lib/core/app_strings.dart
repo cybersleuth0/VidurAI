@@ -32,6 +32,9 @@ class S {
   static const packPhoto = 'Pack photo';
   static const screenshot = 'Listing screenshot';
   static const tip = 'Tip: keep the label in focus and fill the frame.';
+  static const multiTip =
+      'Tip: add front, back and side photos of the pack for a full check.';
+  static const addSide = 'Add side';
   static const run = 'Run check';
   static const steps = [
     'Reading image…',
@@ -43,7 +46,18 @@ class S {
   static const linkUnreadable =
       "Couldn't read this page. Share 2 screenshots of the product instead.";
   static const noLabelText =
-      "We couldn't find any label text. Move closer, use good light, and keep the label flat.";
+      "We couldn't read the label. Turn the pack to the side with ingredients, MRP and dates, move closer and use good light.";
+  static const errTimeout =
+      'This is taking too long. Check your internet and try again.';
+  static const errOffline = 'No internet connection. Connect and try again.';
+  static const errNotSetUp =
+      "This device isn't set up yet. Please contact the team.";
+  static const errQuota =
+      'Too many checks right now. Please wait a minute and try again.';
+  static const errUnclear =
+      "We couldn't read this label clearly. Try a sharper photo.";
+  static const errGeneric = 'Something went wrong. Please try again.';
+  static const errScreen = 'Something went wrong on this screen.';
   static const maxShared = 'Only the first 3 screenshots are used.';
   static const errorTitle = "Couldn't check this product";
   static const ok = 'Looks OK';

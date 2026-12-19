@@ -22,12 +22,24 @@ class AddSourcesScreen extends StatelessWidget {
   Future<void> _pick(BuildContext context, ImageSource src) async {
     final p = context.read<CheckProvider>();
     try {
-      final f = await ImagePicker().pickImage(
-        source: src,
-        maxWidth: 1024,
-        imageQuality: 85,
-      );
-      if (f != null) p.setImage(await f.readAsBytes());
+      final left = CheckProvider.maxImages - p.images.length;
+      if (left <= 0) return;
+      final files = src == ImageSource.camera
+          ? [
+              ?await ImagePicker().pickImage(
+                source: src,
+                maxWidth: 1024,
+                imageQuality: 85,
+              ),
+            ]
+          : await ImagePicker().pickMultiImage(
+              limit: left < 2 ? null : left, // plugin requires limit >= 2
+              maxWidth: 1024,
+              imageQuality: 85,
+            );
+      for (final f in files.take(left)) {
+        p.addImage(await f.readAsBytes());
+      }
     } catch (e) {
       debugPrint('pick failed: $e');
     }
@@ -91,7 +103,13 @@ class AddSourcesScreen extends StatelessWidget {
                       onPressed: () => _pick(context, ImageSource.gallery),
                     ),
                     const SizedBox(height: 16),
-                    if (p.image != null)
+                    const SizedBox(height: 8),
+                    const Text(
+                      S.multiTip,
+                      style: TextStyle(fontSize: 15, color: AppColors.muted),
+                    ),
+                    const SizedBox(height: 16),
+                    if (p.images.isNotEmpty) ...[
                       Container(
                         height: 220,
                         decoration: BoxDecoration(
@@ -102,10 +120,51 @@ class AddSourcesScreen extends StatelessWidget {
                         clipBehavior: Clip.antiAlias,
                         child: ScanLine(
                           child: SizedBox.expand(
-                            child: Image.memory(p.image!, fit: BoxFit.contain),
+                            child: Image.memory(
+                              p.images.first,
+                              fit: BoxFit.contain,
+                            ),
                           ),
                         ),
                       ),
+                      const SizedBox(height: 10),
+                      SizedBox(
+                        height: 72,
+                        child: ListView(
+                          scrollDirection: Axis.horizontal,
+                          children: [
+                            for (final (i, b) in p.images.indexed)
+                              _Thumb(
+                                bytes: b,
+                                onRemove: () => p.removeImage(i),
+                              ),
+                            if (p.images.length < CheckProvider.maxImages)
+                              InkWell(
+                                onTap: () =>
+                                    _pick(context, ImageSource.gallery),
+                                borderRadius: BorderRadius.circular(14),
+                                child: Container(
+                                  width: 72,
+                                  decoration: BoxDecoration(
+                                    borderRadius: BorderRadius.circular(14),
+                                    border: Border.all(color: AppColors.border),
+                                  ),
+                                  child: const Column(
+                                    mainAxisAlignment: MainAxisAlignment.center,
+                                    children: [
+                                      Icon(Icons.add_photo_alternate_outlined),
+                                      Text(
+                                        S.addSide,
+                                        style: TextStyle(fontSize: 12),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                          ],
+                        ),
+                      ),
+                    ],
                     const SizedBox(height: 16),
                     SegmentedButton<bool>(
                       showSelectedIcon: false,
@@ -169,7 +228,7 @@ class AddSourcesScreen extends StatelessWidget {
                       label: p.state == CheckState.error
                           ? AppStrings.retry
                           : S.run,
-                      onPressed: p.image == null || loading
+                      onPressed: p.images.isEmpty || loading
                           ? null
                           : () => _run(context),
                     ),
@@ -177,7 +236,8 @@ class AddSourcesScreen extends StatelessWidget {
                 ),
               ),
             ),
-            if (loading) _PipelineOverlay(image: p.image),
+            if (loading)
+              _PipelineOverlay(image: p.images.isEmpty ? null : p.images.first),
           ],
         ),
       ),
@@ -188,6 +248,41 @@ class AddSourcesScreen extends StatelessWidget {
 // ═══════════════════════════════════════════════════════════════════════════
 // WIDGETS
 // ═══════════════════════════════════════════════════════════════════════════
+
+class _Thumb extends StatelessWidget {
+  const _Thumb({required this.bytes, required this.onRemove});
+  final Uint8List bytes;
+  final VoidCallback onRemove;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    width: 72,
+    margin: const EdgeInsets.only(right: 8),
+    decoration: BoxDecoration(
+      borderRadius: BorderRadius.circular(14),
+      border: Border.all(color: AppColors.border),
+    ),
+    clipBehavior: Clip.antiAlias,
+    child: Stack(
+      fit: StackFit.expand,
+      children: [
+        Image.memory(bytes, fit: BoxFit.cover),
+        Positioned(
+          top: 0,
+          right: 0,
+          child: GestureDetector(
+            onTap: onRemove,
+            child: Container(
+              padding: const EdgeInsets.all(4),
+              color: AppColors.ink.withValues(alpha: 0.6),
+              child: const Icon(Icons.close, size: 16, color: Colors.white),
+            ),
+          ),
+        ),
+      ],
+    ),
+  );
+}
 
 /// Purely visual 5-step progress while Gemini + rules run.
 class _PipelineOverlay extends StatefulWidget {

@@ -37,15 +37,17 @@ class ProductRepository {
   /// Throws [NoLabelTextException] when the image has (almost) no text. A plugin failure is
   /// logged and skipped so the pre-check never blocks the demo.
   Future<void> _requireText(Uint8List bytes) async {
-    int chars;
+    if (!await _hasText(bytes)) throw const NoLabelTextException();
+  }
+
+  Future<bool> _hasText(Uint8List bytes) async {
     try {
-      chars = await _textCheck.countTextChars(bytes);
+      // shortcut: 15-char threshold tuned by eye, tune on real demo photos
+      return await _textCheck.countTextChars(bytes) >= 15;
     } catch (e) {
       debugPrint('text pre-check failed, continuing: $e');
-      return;
+      return true;
     }
-    // shortcut: 15-char threshold tuned by eye, tune on real demo photos
-    if (chars < 15) throw const NoLabelTextException();
   }
 
   /// Photo -> Gemini -> rules engine -> report.
@@ -64,17 +66,24 @@ class ProductRepository {
     return ProductReport.fromJson(engine.evaluate([extraction]));
   }
 
-  /// Shared screenshots (1-3) -> one extraction each -> ONE merged multi-source report.
-  Future<ProductReport> checkImages(List<Uint8List> images) async {
+  /// Several images (screenshots by default, or pack photos) -> one extraction each -> ONE merged report.
+  Future<ProductReport> checkImages(
+    List<Uint8List> images, {
+    String labelPrefix = 'Screenshot',
+    String sourceType = 'listing',
+  }) async {
+    // Logo-only front photos still go to Gemini (it reads the brand); block only if no photo has text.
+    var anyText = false;
     for (final bytes in images) {
-      await _requireText(bytes);
+      if (anyText = await _hasText(bytes)) break;
     }
+    if (!anyText) throw const NoLabelTextException();
     final extractions = await Future.wait([
       for (final (i, bytes) in images.indexed)
         _gemini.extract(
           bytes,
-          sourceLabel: 'Screenshot ${i + 1}',
-          sourceType: 'listing',
+          sourceLabel: '$labelPrefix ${i + 1}',
+          sourceType: sourceType,
         ),
     ]);
     final engine = await _rulesEngine();

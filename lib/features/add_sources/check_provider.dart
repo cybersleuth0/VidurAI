@@ -1,6 +1,6 @@
 import 'package:flutter/foundation.dart';
 
-import '../../core/app_strings.dart';
+import '../analysis/data/app_error.dart';
 import '../analysis/data/gemini_service.dart' show LinkUnreadableException;
 import '../analysis/data/product_repository.dart';
 import '../analysis/models/product_report.dart';
@@ -14,16 +14,23 @@ class CheckProvider extends ChangeNotifier {
   final ProductRepository _repo;
 
   CheckState state = CheckState.idle;
-  Uint8List? image;
+  static const maxImages = 4;
+  final List<Uint8List> images = [];
   bool isListing = false; // false = pack photo
   ProductReport? report;
   String? error;
 
-  void setImage(Uint8List bytes) {
-    image = bytes;
+  void addImage(Uint8List bytes) {
+    if (images.length >= maxImages) return;
+    images.add(bytes);
     // New photo replaces any old error card.
     if (state == CheckState.error) state = CheckState.idle;
     error = null;
+    notifyListeners();
+  }
+
+  void removeImage(int i) {
+    images.removeAt(i);
     notifyListeners();
   }
 
@@ -34,7 +41,7 @@ class CheckProvider extends ChangeNotifier {
 
   void reset() {
     state = CheckState.idle;
-    image = null;
+    images.clear();
     report = null;
     error = null;
     notifyListeners();
@@ -42,56 +49,50 @@ class CheckProvider extends ChangeNotifier {
 
   /// Photo -> Gemini -> rules engine -> report.
   Future<void> runCheck() async {
-    final img = image;
-    if (img == null) return;
+    if (images.isEmpty) return;
     state = CheckState.loading;
     error = null;
     notifyListeners();
     try {
-      report = await _repo.checkImage(
-        img,
-        sourceLabel: isListing ? 'Listing screenshot' : 'Pack photo',
-        sourceType: isListing ? 'listing' : 'pack',
-      );
+      report = images.length == 1
+          ? await _repo.checkImage(
+              images.first,
+              sourceLabel: isListing ? 'Listing screenshot' : 'Pack photo',
+              sourceType: isListing ? 'listing' : 'pack',
+            )
+          : await _repo.checkImages(
+              List.of(images),
+              labelPrefix: isListing ? 'Listing screenshot' : 'Pack photo',
+              sourceType: isListing ? 'listing' : 'pack',
+            );
       state = CheckState.done;
-    } on NoLabelTextException {
-      error = S.noLabelText;
-      state = CheckState.error;
-    } catch (e) {
-      debugPrint('runCheck failed: $e');
-      error = e.toString().replaceFirst('Exception: ', '');
+    } catch (e, st) {
+      error = friendlyError(e, st);
       state = CheckState.error;
     }
     notifyListeners();
   }
 
   /// Shared screenshots (1-3) -> one merged report.
-  Future<void> runSharedImages(List<Uint8List> images) =>
-      _runShared(() => _repo.checkImages(images));
+  Future<void> runSharedImages(List<Uint8List> shared) =>
+      _runShared(() => _repo.checkImages(shared));
 
   /// Shared product link -> report. An unreadable page ends idle (not error) with a message for a snackbar.
   Future<void> runSharedLink(String url) =>
       _runShared(() => _repo.checkLink(url));
 
   Future<void> _runShared(Future<ProductReport> Function() check) async {
-    // shortcut: the preview image is cleared, so Retry stays disabled; user re-shares or picks a photo.
-    image = null;
+    // shortcut: the preview images are cleared, so Retry stays disabled; user re-shares or picks a photo.
+    images.clear();
     state = CheckState.loading;
     error = null;
     notifyListeners();
     try {
       report = await check();
       state = CheckState.done;
-    } on LinkUnreadableException {
-      error = S.linkUnreadable;
-      state = CheckState.idle;
-    } on NoLabelTextException {
-      error = S.noLabelText;
-      state = CheckState.error;
-    } catch (e) {
-      debugPrint('runShared failed: $e');
-      error = e.toString().replaceFirst('Exception: ', '');
-      state = CheckState.error;
+    } catch (e, st) {
+      error = friendlyError(e, st);
+      state = e is LinkUnreadableException ? CheckState.idle : CheckState.error;
     }
     notifyListeners();
   }

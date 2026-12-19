@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/services.dart';
@@ -11,9 +12,35 @@ class _NoText implements TextCheckService {
   Future<int> countTextChars(Uint8List bytes) async => 0;
 }
 
+class _Text implements TextCheckService {
+  @override
+  Future<int> countTextChars(Uint8List bytes) async => 100;
+}
+
 class _GeminiMustNotRun implements GeminiService {
   @override
   dynamic noSuchMethod(Invocation i) => fail('Gemini was called');
+}
+
+class _LabelGemini implements GeminiService {
+  final labels = <String>[];
+  @override
+  Future<Map<String, dynamic>> extract(
+    Uint8List bytes, {
+    required String sourceLabel,
+    required String sourceType,
+  }) async {
+    labels.add(sourceLabel);
+    final list =
+        jsonDecode(File('assets/samples/oats.json').readAsStringSync()) as List;
+    return {
+      ...Map<String, dynamic>.from(list.first as Map),
+      'source_label': sourceLabel,
+    };
+  }
+
+  @override
+  dynamic noSuchMethod(Invocation i) => fail('unexpected call');
 }
 
 class _FileBundle extends CachingAssetBundle {
@@ -29,6 +56,20 @@ void main() {
     final r = await ProductRepository(bundle: _FileBundle()).loadSample('oats');
     expect(r.verdict, 'careful');
     expect(r.score, 55);
+  });
+
+  test('checkImages with pack labels names sources Pack photo N', () async {
+    final g = _LabelGemini();
+    await ProductRepository(
+      gemini: g,
+      bundle: _FileBundle(),
+      textCheck: _Text(),
+    ).checkImages(
+      [Uint8List(4), Uint8List(4)],
+      labelPrefix: 'Pack photo',
+      sourceType: 'pack',
+    );
+    expect(g.labels, ['Pack photo 1', 'Pack photo 2']);
   });
 
   test('no label text -> NoLabelTextException, Gemini never called', () async {
