@@ -22,7 +22,7 @@ class ReportScreen extends StatelessWidget {
       body: GlowBackground(
         child: SafeArea(
           child: ListView(
-            padding: const EdgeInsets.fromLTRB(18, 12, 18, 40),
+            padding: pagePadding(context, top: 12, bottom: 40),
             children: [
               Row(
                 children: [

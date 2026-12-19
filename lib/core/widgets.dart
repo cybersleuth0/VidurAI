@@ -96,6 +96,22 @@ class AppCard extends StatelessWidget {
   }
 }
 
+/// Max content width so pages don't stretch on tablets / landscape.
+const maxContentWidth = 600.0;
+
+/// List padding that keeps content <= [maxContentWidth] and centred; the scroll area stays full width.
+EdgeInsets pagePadding(
+  BuildContext context, {
+  required double top,
+  required double bottom,
+}) {
+  final side = math.max(
+    18.0,
+    (MediaQuery.sizeOf(context).width - maxContentWidth) / 2,
+  );
+  return EdgeInsets.fromLTRB(side, top, side, bottom);
+}
+
 /// Bold 24px section heading used on Home and Report.
 class SectionTitle extends StatelessWidget {
   const SectionTitle(this.text, {super.key, this.top = 26});

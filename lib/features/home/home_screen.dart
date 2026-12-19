@@ -178,7 +178,7 @@ class _HomeScreenState extends State<HomeScreen> {
       body: GlowBackground(
         child: SafeArea(
           child: ListView(
-            padding: const EdgeInsets.fromLTRB(18, 16, 18, 32),
+            padding: pagePadding(context, top: 16, bottom: 32),
             children: [
               Row(
                 children: [

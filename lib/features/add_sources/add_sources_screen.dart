@@ -71,7 +71,7 @@ class _AddSourcesScreenState extends State<AddSourcesScreen> {
             GlowBackground(
               child: SafeArea(
                 child: ListView(
-                  padding: const EdgeInsets.fromLTRB(18, 12, 18, 32),
+                  padding: pagePadding(context, top: 12, bottom: 32),
                   children: [
                     Align(
                       alignment: Alignment.centerLeft,
@@ -183,15 +183,22 @@ class _AddSourcesScreenState extends State<AddSourcesScreen> {
                                     borderRadius: BorderRadius.circular(14),
                                     border: Border.all(color: AppColors.border),
                                   ),
-                                  child: const Column(
-                                    mainAxisAlignment: MainAxisAlignment.center,
-                                    children: [
-                                      Icon(Icons.add_photo_alternate_outlined),
-                                      Text(
-                                        S.addSide,
-                                        style: TextStyle(fontSize: 12),
-                                      ),
-                                    ],
+                                  // Shrinks instead of overflowing the fixed 72px tile at large font scales.
+                                  child: const FittedBox(
+                                    fit: BoxFit.scaleDown,
+                                    child: Column(
+                                      mainAxisAlignment:
+                                          MainAxisAlignment.center,
+                                      children: [
+                                        Icon(
+                                          Icons.add_photo_alternate_outlined,
+                                        ),
+                                        Text(
+                                          S.addSide,
+                                          style: TextStyle(fontSize: 12),
+                                        ),
+                                      ],
+                                    ),
                                   ),
                                 ),
                               ),
@@ -348,15 +355,19 @@ class _PipelineOverlayState extends State<_PipelineOverlay> {
                             size: 20,
                           ),
                           const SizedBox(width: 8),
-                          const Text(
-                            S.pipelineTitle,
-                            style: TextStyle(
-                              fontSize: 16,
-                              fontWeight: FontWeight.w800,
-                              color: AppColors.ink,
+                          const Expanded(
+                            child: Text(
+                              S.pipelineTitle,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.w800,
+                                color: AppColors.ink,
+                              ),
                             ),
                           ),
-                          const Spacer(),
+                          const SizedBox(width: 8),
                           AnimatedContainer(
                             duration: const Duration(milliseconds: 300),
                             padding: const EdgeInsets.symmetric(
