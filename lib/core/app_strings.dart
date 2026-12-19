@@ -9,14 +9,18 @@ class AppStrings {
 
 /// Home / add / report text (EN only for now).
 class S {
-  static const demo = 'Demo · Sample data';
-  static const h1a = 'Honest advice';
-  static const h1b = 'before you buy.';
+  static const h1 = 'The Intelligent Way To Verify Every';
+  static const heroPhrases = [
+    'Electronics Purchase',
+    'Skincare Formula',
+    'Household Cleaner',
+    'Health Device',
+    'Packaged Food',
+  ];
   static const sub =
       "Add a photo or screenshot. We show what's missing, what conflicts, and what it really means.";
   static const checkOne = 'Check one product';
   static const compare = 'Compare products';
-  static const live = 'Live scan';
   static const tSpecs = 'Specs';
   static const tSources = 'Sources';
   static const tSafety = 'Safety';

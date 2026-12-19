@@ -1,7 +1,9 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:ui' show ImageFilter;
 
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 import 'package:receive_sharing_intent/receive_sharing_intent.dart';
 
@@ -136,26 +138,14 @@ class _HomeScreenState extends State<HomeScreen> {
                 ],
               ),
               const SizedBox(height: 14),
-              const _Pill(S.demo),
-              Text.rich(
-                TextSpan(
-                  children: [
-                    const TextSpan(text: '${S.h1a}\n'),
-                    TextSpan(
-                      text: S.h1b,
-                      style: TextStyle(
-                        foreground: Paint()
-                          ..shader = const LinearGradient(
-                            colors: [AppColors.accent, AppColors.cta],
-                          ).createShader(const Rect.fromLTWH(0, 0, 260, 40)),
-                      ),
-                    ),
-                  ],
-                ),
-                style: text.headlineLarge?.copyWith(
+              _RotatingHeadline(
+                // Inter extrabold, tight tracking: matches the reference hero.
+                style: GoogleFonts.inter(
                   fontSize: 34,
                   fontWeight: FontWeight.w800,
                   height: 1.15,
+                  letterSpacing: -0.85,
+                  color: AppColors.ink,
                 ),
               ),
               const SizedBox(height: 10),
@@ -169,6 +159,7 @@ class _HomeScreenState extends State<HomeScreen> {
               const SizedBox(height: 16),
               BigButton(
                 icon: Icons.search,
+                altIcon: Icons.auto_awesome,
                 label: S.checkOne,
                 onPressed: () {
                   context.read<CheckProvider>().reset();
@@ -184,7 +175,6 @@ class _HomeScreenState extends State<HomeScreen> {
                     Navigator.pushNamed(context, AppRoutes.compare),
               ),
               const SizedBox(height: 20),
-              const _LiveScan(),
               _H2(S.how),
               for (final (i, t) in [S.how1, S.how2, S.how3].indexed)
                 Padding(
@@ -253,6 +243,91 @@ class _HomeScreenState extends State<HomeScreen> {
 // WIDGETS
 // ═══════════════════════════════════════════════════════════════════════════
 
+class _RotatingHeadline extends StatefulWidget {
+  const _RotatingHeadline({required this.style});
+  final TextStyle style;
+  @override
+  State<_RotatingHeadline> createState() => _RotatingHeadlineState();
+}
+
+class _RotatingHeadlineState extends State<_RotatingHeadline> {
+  int _i = 0;
+  late final Timer _timer = Timer.periodic(
+    const Duration(milliseconds: 2800),
+    (_) => setState(() => _i = (_i + 1) % S.heroPhrases.length),
+  );
+
+  @override
+  void initState() {
+    super.initState();
+    _timer; // start the lazy timer
+  }
+
+  @override
+  void dispose() {
+    _timer.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final phrase = S.heroPhrases[_i];
+    // Scale both lines together so the static line always fits on one row.
+    return FittedBox(
+      fit: BoxFit.scaleDown,
+      alignment: Alignment.centerLeft,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          Text(S.h1, maxLines: 1, style: widget.style),
+          SizedBox(
+            height: widget.style.fontSize! * widget.style.height!,
+            child: AnimatedSwitcher(
+              duration: const Duration(milliseconds: 450),
+              reverseDuration: const Duration(milliseconds: 150),
+              switchInCurve: const Cubic(0.22, 1, 0.36, 1),
+              layoutBuilder: (cur, prev) =>
+                  Stack(alignment: Alignment.center, children: [...prev, ?cur]),
+              transitionBuilder: (child, a) => AnimatedBuilder(
+                animation: a,
+                builder: (_, c) {
+                  final t = 1 - a.value;
+                  return Opacity(
+                    opacity: a.value.clamp(0.0, 1.0),
+                    child: Transform.translate(
+                      offset: Offset(0, 12 * t),
+                      child: ImageFiltered(
+                        imageFilter: ImageFilter.blur(
+                          sigmaX: 4 * t,
+                          sigmaY: 4 * t,
+                        ),
+                        child: c,
+                      ),
+                    ),
+                  );
+                },
+                child: child,
+              ),
+              child: Align(
+                key: ValueKey(phrase),
+                alignment: Alignment.center,
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    phrase,
+                    maxLines: 1,
+                    style: widget.style.copyWith(color: AppColors.accent),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _Logo extends StatelessWidget {
   const _Logo();
   @override
@@ -286,32 +361,6 @@ class _H2 extends StatelessWidget {
     child: Text(
       t,
       style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w800),
-    ),
-  );
-}
-
-class _Pill extends StatelessWidget {
-  const _Pill(this.t);
-  final String t;
-  @override
-  Widget build(BuildContext context) => Align(
-    alignment: Alignment.centerLeft,
-    child: Container(
-      margin: const EdgeInsets.only(bottom: 12),
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(99),
-        border: Border.all(color: AppColors.border),
-      ),
-      child: Text(
-        t,
-        style: const TextStyle(
-          fontSize: 14,
-          fontWeight: FontWeight.w600,
-          color: AppColors.accent,
-        ),
-      ),
     ),
   );
 }
@@ -414,187 +463,6 @@ class _SampleCard extends StatelessWidget {
                 ],
               ),
             ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// Auto-cycling "live scan" demo card (decorative).
-class _LiveScan extends StatefulWidget {
-  const _LiveScan();
-  @override
-  State<_LiveScan> createState() => _LiveScanState();
-}
-
-class _LiveScanState extends State<_LiveScan> {
-  static const _data = [
-    (
-      '🔋',
-      'VoltMax 20000mAh',
-      '20000mAh Fast Charging Power Bank',
-      [
-        'Listing: 20000 mAh · Pack: ≈13000 mAh',
-        'Amazon · Pack photo · Spec sheet',
-        'No BIS R-number found',
-      ],
-    ),
-    (
-      '🥣',
-      'NutriCrunch Choco Oats',
-      'High protein · No added sugar',
-      [
-        'Protein per 100 g: not given',
-        'Amazon · Flipkart',
-        'Contains milk and nuts',
-      ],
-    ),
-    (
-      '🧴',
-      'SunSafe SPF 50',
-      'SPF 50 PA+++ Dermatologist tested',
-      ['SPF 50 PA+++ on pack', 'Nykaa · Pack photo', 'No safety issue found'],
-    ),
-  ];
-  static const _tabs = [S.tSpecs, S.tSources, S.tSafety];
-  static const _icons = ['📐', '🔗', '🛡️'];
-
-  Timer? _timer;
-  int _item = 0, _chars = 0, _tab = 0, _hold = 0;
-
-  @override
-  void initState() {
-    super.initState();
-    _timer = Timer.periodic(const Duration(milliseconds: 60), (_) {
-      final d = _data[_item];
-      setState(() {
-        if (_chars < d.$3.length) {
-          _chars++;
-          _tab = _chars > d.$3.length ~/ 2
-              ? (_chars >= d.$3.length ? 2 : 1)
-              : 0;
-        } else if (++_hold > 40) {
-          _hold = 0;
-          _chars = 0;
-          _tab = 0;
-          _item = (_item + 1) % _data.length;
-        }
-      });
-    });
-  }
-
-  @override
-  void dispose() {
-    _timer?.cancel();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final d = _data[_item];
-    return Container(
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: AppColors.border),
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: ScanLine(
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Text(
-                '● ${S.live}',
-                style: TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w700,
-                  color: AppColors.accent,
-                ),
-              ),
-              const SizedBox(height: 10),
-              Row(
-                children: [
-                  Container(
-                    width: 56,
-                    height: 70,
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(12),
-                      gradient: const LinearGradient(
-                        colors: [AppColors.aiStart, AppColors.aiEnd],
-                      ),
-                    ),
-                    child: Text(d.$1, style: const TextStyle(fontSize: 28)),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          d.$2,
-                          style: const TextStyle(
-                            fontWeight: FontWeight.w800,
-                            fontSize: 18,
-                          ),
-                        ),
-                        SizedBox(
-                          height: 54,
-                          child: Text(
-                            '${d.$3.substring(0, _chars)}|',
-                            style: const TextStyle(
-                              fontWeight: FontWeight.w700,
-                              fontSize: 18,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 10),
-              Row(
-                children: [
-                  for (final (i, t) in _tabs.indexed)
-                    Expanded(
-                      child: Container(
-                        margin: EdgeInsets.only(right: i < 2 ? 6 : 0),
-                        height: 44,
-                        alignment: Alignment.center,
-                        decoration: BoxDecoration(
-                          color: _tab == i
-                              ? AppColors.accent
-                              : AppColors.surface,
-                          borderRadius: BorderRadius.circular(99),
-                        ),
-                        child: Text(
-                          t,
-                          style: TextStyle(
-                            fontWeight: FontWeight.w600,
-                            fontSize: 16,
-                            color: _tab == i ? Colors.white : AppColors.ink,
-                          ),
-                        ),
-                      ),
-                    ),
-                ],
-              ),
-              const SizedBox(height: 10),
-              SizedBox(
-                height: 56,
-                child: Text(
-                  '${_icons[_tab]} ${d.$4[_tab]}',
-                  style: const TextStyle(
-                    fontSize: 16,
-                    color: Color(0xFF3A4266),
-                  ),
-                ),
-              ),
-            ],
           ),
         ),
       ),

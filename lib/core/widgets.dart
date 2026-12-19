@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -180,8 +181,12 @@ class BigButton extends StatelessWidget {
     required this.label,
     required this.onPressed,
     this.filled = true,
+    this.altIcon,
   });
   final IconData icon;
+
+  /// When set, the icon morphs icon <-> altIcon every 2 s.
+  final IconData? altIcon;
   final String label;
   final VoidCallback? onPressed;
   final bool filled;
@@ -191,23 +196,60 @@ class BigButton extends StatelessWidget {
     final child = Row(
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
-        Icon(icon, size: 24),
+        altIcon == null ? Icon(icon, size: 24) : _MorphIcon(icon, altIcon!),
         const SizedBox(width: 10),
         Flexible(child: Text(label, textAlign: TextAlign.center)),
       ],
     );
     const size = Size.fromHeight(60);
     return filled
-        ? FilledButton(
-            onPressed: onPressed,
-            style: FilledButton.styleFrom(
-              minimumSize: size,
-              textStyle: const TextStyle(
-                fontSize: 19,
-                fontWeight: FontWeight.w700,
+        // Blue → indigo → orange AI gradient, from the reference design.
+        ? Opacity(
+            opacity: onPressed == null ? 0.5 : 1,
+            child: DecoratedBox(
+              decoration: const ShapeDecoration(
+                shape: StadiumBorder(),
+                gradient: LinearGradient(
+                  colors: [
+                    Color(0xFF2563EB),
+                    Color(0xFF6366F1),
+                    Color(0xFFF97316),
+                  ],
+                  stops: [0, 0.42, 1],
+                ),
+                shadows: [
+                  BoxShadow(
+                    color: Color(0x662563EB),
+                    offset: Offset(0, 10),
+                    blurRadius: 24,
+                    spreadRadius: -8,
+                  ),
+                  BoxShadow(
+                    color: Color(0x59F97316),
+                    offset: Offset(0, 6),
+                    blurRadius: 18,
+                    spreadRadius: -8,
+                  ),
+                ],
+              ),
+              child: FilledButton(
+                onPressed: onPressed,
+                style: FilledButton.styleFrom(
+                  minimumSize: size,
+                  shape: const StadiumBorder(),
+                  backgroundColor: Colors.transparent,
+                  disabledBackgroundColor: Colors.transparent,
+                  foregroundColor: Colors.white,
+                  disabledForegroundColor: Colors.white,
+                  shadowColor: Colors.transparent,
+                  textStyle: const TextStyle(
+                    fontSize: 19,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                child: child,
               ),
             ),
-            child: child,
           )
         : OutlinedButton(
             onPressed: onPressed,
@@ -293,4 +335,43 @@ class _ScanLineState extends State<ScanLine>
       ],
     );
   }
+}
+
+/// Cycles two icons with a spin + scale swap (e.g. search -> AI sparkle).
+class _MorphIcon extends StatefulWidget {
+  const _MorphIcon(this.a, this.b);
+  final IconData a, b;
+  @override
+  State<_MorphIcon> createState() => _MorphIconState();
+}
+
+class _MorphIconState extends State<_MorphIcon> {
+  bool _alt = false;
+  late final Timer _timer = Timer.periodic(
+    const Duration(seconds: 2),
+    (_) => setState(() => _alt = !_alt),
+  );
+
+  @override
+  void initState() {
+    super.initState();
+    _timer; // start the lazy timer
+  }
+
+  @override
+  void dispose() {
+    _timer.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AnimatedSwitcher(
+    duration: const Duration(milliseconds: 450),
+    switchInCurve: Curves.easeOutBack,
+    transitionBuilder: (child, a) => RotationTransition(
+      turns: Tween(begin: -0.25, end: 0.0).animate(a),
+      child: ScaleTransition(scale: a, child: child),
+    ),
+    child: Icon(_alt ? widget.b : widget.a, key: ValueKey(_alt), size: 24),
+  );
 }
