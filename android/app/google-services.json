@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "666615485021",
+    "project_id": "vidurai-hackathon",
+    "storage_bucket": "vidurai-hackathon.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:666615485021:android:5682c87412d01adf46f3b4",
+        "android_client_info": {
+          "package_name": "com.techbuddies.vidurai"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDKnByfMreWehSEvvUABmAIFXdVtRlA85E"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
