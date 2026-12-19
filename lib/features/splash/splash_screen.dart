@@ -1,6 +1,7 @@
 import 'package:firebase_app_check/firebase_app_check.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 
 import '../../core/app_routes.dart';
 import '../../core/app_strings.dart';
@@ -44,6 +45,8 @@ class _SplashScreenState extends State<SplashScreen>
     try {
       await Future.wait([
         _initFirebase(),
+        _preloadFonts(),
+        _precacheLogo(),
         Future<void>.delayed(const Duration(milliseconds: 1500)),
       ]);
     } catch (e) {
@@ -59,10 +62,54 @@ class _SplashScreenState extends State<SplashScreen>
     await Firebase.initializeApp(
       options: DefaultFirebaseOptions.currentPlatform,
     );
-    // shortcut: debug provider only, switch to Play Integrity for a release build.
+    // shortcut: debug provider only (sideloaded demo APK; Play Integrity needs the Play Store).
+    // Token comes from --dart-define=APPCHECK_DEBUG_TOKEN=... at build time, never from Git;
+    // without it each install makes its own token that must be registered in the console.
+    const token = String.fromEnvironment('APPCHECK_DEBUG_TOKEN');
     await FirebaseAppCheck.instance.activate(
-      providerAndroid: const AndroidDebugProvider(),
+      providerAndroid: AndroidDebugProvider(
+        debugToken: token.isEmpty ? null : token,
+      ),
     );
+  }
+
+  /// Preload the exact weights Home uses so text never swaps fonts on first launch.
+  /// Never fails startup: offline, it gives up after 3 s and text uses the fallback.
+  Future<void> _preloadFonts() async {
+    try {
+      await GoogleFonts.pendingFonts([
+        for (final w in const [
+          FontWeight.w400,
+          FontWeight.w500,
+          FontWeight.w600,
+          FontWeight.w700,
+          FontWeight.w800,
+        ])
+          GoogleFonts.notoSans(fontWeight: w),
+        GoogleFonts.inter(fontWeight: FontWeight.w800),
+      ]).timeout(const Duration(seconds: 3));
+    } catch (e) {
+      debugPrint('Font preload skipped: $e');
+    }
+    // Hindi/Marathi fallback isn't on the first screen: load in the background.
+    GoogleFonts.pendingFonts([GoogleFonts.notoSansDevanagari()]).ignore();
+  }
+
+  /// Decode the logo at the exact sizes AppLogo draws (Home 40, Splash 88) so it never pops in.
+  Future<void> _precacheLogo() async {
+    await WidgetsBinding.instance.endOfFrame;
+    if (!mounted) return;
+    final dpr = MediaQuery.devicePixelRatioOf(context);
+    await Future.wait([
+      for (final size in const [40.0, 88.0])
+        precacheImage(
+          ResizeImage(
+            const AssetImage('assets/icon/icon.png'),
+            width: (size * dpr).round(),
+          ),
+          context,
+        ),
+    ]);
   }
 
   @override

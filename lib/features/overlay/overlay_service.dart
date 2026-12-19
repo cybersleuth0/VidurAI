@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
 import '../../core/app_strings.dart';
+import '../../core/string_x.dart';
 import '../analysis/data/app_error.dart';
 import '../analysis/data/product_repository.dart';
 import 'guide.dart';
@@ -120,7 +121,11 @@ class OverlayService {
       await _ch.invokeMethod('showResult', {
         'verdict': r.verdict,
         'score': r.score,
-        'reasons': r.issues.map((i) => i.title).take(2).toList(),
+        'reasons': r.issues
+            .map((i) => i.title)
+            .where((t) => t.isUsable)
+            .take(2)
+            .toList(),
       });
     } catch (e, st) {
       await _error(e, st);

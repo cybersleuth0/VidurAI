@@ -99,6 +99,12 @@ class AppCard extends StatelessWidget {
 /// Max content width so pages don't stretch on tablets / landscape.
 const maxContentWidth = 600.0;
 
+/// Space for the end of a scrollable: the system nav bar height, or [minimum] if the bar is smaller/absent.
+double bottomPadding(BuildContext context, {double minimum = 16}) {
+  final viewPadding = MediaQuery.viewPaddingOf(context).bottom;
+  return viewPadding > minimum ? viewPadding : minimum;
+}
+
 /// List padding that keeps content <= [maxContentWidth] and centred; the scroll area stays full width.
 EdgeInsets pagePadding(
   BuildContext context, {
@@ -109,7 +115,12 @@ EdgeInsets pagePadding(
     18.0,
     (MediaQuery.sizeOf(context).width - maxContentWidth) / 2,
   );
-  return EdgeInsets.fromLTRB(side, top, side, bottom);
+  return EdgeInsets.fromLTRB(
+    side,
+    top,
+    side,
+    bottomPadding(context, minimum: bottom),
+  );
 }
 
 /// Bold 24px section heading used on Home and Report.

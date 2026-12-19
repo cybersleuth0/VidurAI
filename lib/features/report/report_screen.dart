@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 
 import '../../core/app_strings.dart';
 import '../../core/app_theme.dart';
+import '../../core/string_x.dart';
 import '../../core/widgets.dart';
 import '../add_sources/check_provider.dart';
 import '../analysis/models/product_report.dart';
@@ -21,6 +22,7 @@ class ReportScreen extends StatelessWidget {
     return Scaffold(
       body: GlowBackground(
         child: SafeArea(
+          bottom: false,
           child: ListView(
             padding: pagePadding(context, top: 12, bottom: 40),
             children: [
@@ -62,7 +64,7 @@ class ReportScreen extends StatelessWidget {
     final v = VerdictStyle.of(r.verdict);
     return [
       Text(
-        r.name,
+        r.name.orPlaceholder('This product'),
         style: const TextStyle(
           fontSize: 26,
           fontWeight: FontWeight.w800,
@@ -118,18 +120,19 @@ class ReportScreen extends StatelessWidget {
               ),
               const SizedBox(height: 8),
               for (final s in r.summary)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 6),
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const Text('•  ', style: TextStyle(fontSize: 18)),
-                      Expanded(
-                        child: Text(s, style: const TextStyle(fontSize: 18)),
-                      ),
-                    ],
+                if (s.isUsable)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 6),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text('•  ', style: TextStyle(fontSize: 18)),
+                        Expanded(
+                          child: Text(s, style: const TextStyle(fontSize: 18)),
+                        ),
+                      ],
+                    ),
                   ),
-                ),
             ],
           ),
         ),
@@ -174,7 +177,7 @@ class ReportScreen extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          '${_typeIcon[i.type] ?? '⚠️'} ${i.title}',
+                          '${_typeIcon[i.type] ?? '⚠️'} ${i.title.orPlaceholder()}',
                           style: const TextStyle(
                             fontSize: 18,
                             fontWeight: FontWeight.w800,
@@ -190,9 +193,9 @@ class ReportScreen extends StatelessWidget {
                           ),
                         ),
                         const SizedBox(height: 4),
-                        if (i.detail.isNotEmpty)
+                        if (i.detail.isUsable)
                           Text(i.detail, style: const TextStyle(fontSize: 17)),
-                        if (i.citation != null && i.citation!.isNotEmpty)
+                        if (i.citation.isUsable)
                           Padding(
                             padding: const EdgeInsets.symmetric(vertical: 6),
                             child: Text(
@@ -254,7 +257,7 @@ class ReportScreen extends StatelessWidget {
               for (final s in r.webSources)
                 ActionChip(
                   avatar: const Icon(Icons.link, size: 18),
-                  label: Text('${s['title']}'),
+                  label: Text((s['title']?.toString()).orPlaceholder()),
                   backgroundColor: Colors.white,
                   side: const BorderSide(color: AppColors.border),
                   onPressed: () {
@@ -317,13 +320,13 @@ class ReportScreen extends StatelessWidget {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              c.text,
+                              c.text.orPlaceholder(),
                               style: const TextStyle(
                                 fontSize: 17,
                                 fontWeight: FontWeight.w700,
                               ),
                             ),
-                            if (c.reason != null)
+                            if (c.reason.isUsable)
                               Text(
                                 c.reason!,
                                 style: const TextStyle(
@@ -378,7 +381,7 @@ class ReportScreen extends StatelessWidget {
                       Expanded(
                         flex: 4,
                         child: Text(
-                          f.label,
+                          f.label.orPlaceholder(),
                           style: const TextStyle(fontSize: 16),
                         ),
                       ),
@@ -389,7 +392,7 @@ class ReportScreen extends StatelessWidget {
                           crossAxisAlignment: CrossAxisAlignment.end,
                           children: [
                             Text(
-                              '${f.value ?? '❓ ${S.notGiven}'}$flag',
+                              '${f.value.orPlaceholder('❓ ${S.notGiven}')}$flag',
                               textAlign: TextAlign.right,
                               style: const TextStyle(
                                 fontSize: 16,
@@ -443,13 +446,13 @@ class ReportScreen extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  '${s.isIssue ? '❗ ' : ''}${s.title}',
+                  '${s.isIssue ? '❗ ' : ''}${s.title.orPlaceholder()}',
                   style: const TextStyle(
                     fontSize: 18,
                     fontWeight: FontWeight.w800,
                   ),
                 ),
-                if (s.detail.isNotEmpty)
+                if (s.detail.isUsable)
                   Text(s.detail, style: const TextStyle(fontSize: 17)),
               ],
             ),

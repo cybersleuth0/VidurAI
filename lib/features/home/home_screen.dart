@@ -10,6 +10,7 @@ import 'package:receive_sharing_intent/receive_sharing_intent.dart';
 
 import '../../core/app_preview.dart';
 import '../../core/app_routes.dart';
+import '../../core/string_x.dart';
 import '../../core/app_strings.dart';
 import '../../core/app_theme.dart';
 import '../../core/widgets.dart';
@@ -174,152 +175,188 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
     final samples = context.watch<CheckProvider>().samples;
+    final pad = pagePadding(context, top: 16, bottom: 32);
     return Scaffold(
       body: GlowBackground(
         child: SafeArea(
+          bottom: false,
           child: ListView(
-            padding: pagePadding(context, top: 16, bottom: 32),
+            // Horizontal lists reach the screen edges; everything else carries the side margin.
+            padding: pad.copyWith(left: 0, right: 0),
             children: [
-              Row(
-                children: [
-                  const AppLogo(size: 40),
-                  const SizedBox(width: 10),
-                  Text(
-                    AppStrings.appName,
-                    style: text.titleLarge?.copyWith(
-                      fontWeight: FontWeight.w800,
-                      fontSize: 22,
+              Padding(
+                padding: EdgeInsets.symmetric(horizontal: pad.left),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Row(
+                      children: [
+                        const AppLogo(size: 40),
+                        const SizedBox(width: 10),
+                        Text(
+                          AppStrings.appName,
+                          style: text.titleLarge?.copyWith(
+                            fontWeight: FontWeight.w800,
+                            fontSize: 22,
+                          ),
+                        ),
+                      ],
                     ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 14),
-              _RotatingHeadline(
-                // Inter extrabold, tight tracking: matches the reference hero.
-                style: GoogleFonts.inter(
-                  fontSize: 34,
-                  fontWeight: FontWeight.w800,
-                  height: 1.15,
-                  letterSpacing: -0.85,
-                  color: AppColors.ink,
+                    const SizedBox(height: 14),
+                    _RotatingHeadline(
+                      // Inter extrabold, tight tracking: matches the reference hero.
+                      style: GoogleFonts.inter(
+                        fontSize: 34,
+                        fontWeight: FontWeight.w800,
+                        height: 1.15,
+                        letterSpacing: -0.85,
+                        color: AppColors.ink,
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    Text(
+                      S.sub,
+                      style: text.bodyLarge?.copyWith(
+                        fontSize: 18,
+                        color: AppColors.muted,
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    BigButton(
+                      icon: Icons.search,
+                      altIcon: Icons.auto_awesome,
+                      label: S.checkOne,
+                      onPressed: () {
+                        context.read<CheckProvider>().reset();
+                        Navigator.pushNamed(context, AppRoutes.addSources);
+                      },
+                    ),
+                    const SizedBox(height: 10),
+                    BigButton(
+                      icon: Icons.bubble_chart,
+                      label: S.bubble,
+                      filled: false,
+                      onPressed: _startBubble,
+                    ),
+                    const SizedBox(height: 14),
+                  ],
                 ),
               ),
-              const SizedBox(height: 10),
-              Text(
-                S.sub,
-                style: text.bodyLarge?.copyWith(
-                  fontSize: 18,
-                  color: AppColors.muted,
-                ),
-              ),
-              const SizedBox(height: 16),
-              BigButton(
-                icon: Icons.search,
-                altIcon: Icons.auto_awesome,
-                label: S.checkOne,
-                onPressed: () {
-                  context.read<CheckProvider>().reset();
-                  Navigator.pushNamed(context, AppRoutes.addSources);
-                },
-              ),
-              const SizedBox(height: 10),
-              BigButton(
-                icon: Icons.bubble_chart,
-                label: S.bubble,
-                filled: false,
-                onPressed: _startBubble,
-              ),
-              const SizedBox(height: 14),
               const _ChipTicker(),
-              const SizedBox(height: 6),
-              SectionTitle(S.how),
-              const _HowTimeline(),
-              SectionTitle(S.trySample),
+              Padding(
+                padding: EdgeInsets.symmetric(horizontal: pad.left),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    const SizedBox(height: 6),
+                    SectionTitle(S.how),
+                    const _HowTimeline(),
+                    SectionTitle(S.trySample),
+                  ],
+                ),
+              ),
               SizedBox(
                 height: 190,
-                child: ListView(
-                  scrollDirection: Axis.horizontal,
-                  children: [
-                    ...CheckProvider.sampleNames.map((n) {
-                      const emoji = {
-                        'oats': '🥣',
-                        'powerbank': '🔋',
-                        'sunscreen': '🧴',
-                      };
-                      final r = samples[n];
-                      final v = r == null ? null : VerdictStyle.of(r.verdict);
-                      return Padding(
-                        padding: const EdgeInsets.only(right: 12),
-                        child: Material(
-                          color: Colors.white,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(20),
-                            side: const BorderSide(color: AppColors.border),
-                          ),
-                          child: InkWell(
-                            borderRadius: BorderRadius.circular(20),
-                            onTap: () => _openSample(n),
-                            child: SizedBox(
-                              width: 200,
-                              child: Padding(
-                                padding: const EdgeInsets.all(14),
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    if (r != null)
-                                      ScoreRing(
-                                        score: r.score,
-                                        color: v!.color,
-                                        size: 64,
-                                        fontSize: 20,
-                                      )
-                                    else
+                // Fade the end edge so users can tell the row scrolls.
+                child: ShaderMask(
+                  shaderCallback: (bounds) => const LinearGradient(
+                    begin: Alignment.centerLeft,
+                    end: Alignment.centerRight,
+                    colors: [
+                      Colors.white,
+                      Colors.white,
+                      Colors.white,
+                      Colors.transparent,
+                    ],
+                    stops: [0.0, 0.0, 0.88, 1.0],
+                  ).createShader(bounds),
+                  blendMode: BlendMode.dstIn,
+                  child: ListView(
+                    scrollDirection: Axis.horizontal,
+                    padding: EdgeInsets.symmetric(horizontal: pad.left),
+                    children: [
+                      ...CheckProvider.sampleNames.map((n) {
+                        const emoji = {
+                          'oats': '🥣',
+                          'powerbank': '🔋',
+                          'sunscreen': '🧴',
+                        };
+                        final r = samples[n];
+                        final v = r == null ? null : VerdictStyle.of(r.verdict);
+                        return Padding(
+                          padding: const EdgeInsets.only(right: 12),
+                          child: Material(
+                            color: Colors.white,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(20),
+                              side: const BorderSide(color: AppColors.border),
+                            ),
+                            child: InkWell(
+                              borderRadius: BorderRadius.circular(20),
+                              onTap: () => _openSample(n),
+                              child: SizedBox(
+                                width: 200,
+                                child: Padding(
+                                  padding: const EdgeInsets.all(14),
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      if (r != null)
+                                        ScoreRing(
+                                          score: r.score,
+                                          color: v!.color,
+                                          size: 64,
+                                          fontSize: 20,
+                                        )
+                                      else
+                                        Text(
+                                          emoji[n] ?? '📦',
+                                          style: const TextStyle(fontSize: 40),
+                                        ),
+                                      const SizedBox(height: 8),
                                       Text(
-                                        emoji[n] ?? '📦',
-                                        style: const TextStyle(fontSize: 40),
-                                      ),
-                                    const SizedBox(height: 8),
-                                    Text(
-                                      r?.name ?? n,
-                                      maxLines: 2,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: const TextStyle(
-                                        fontSize: 17,
-                                        fontWeight: FontWeight.w700,
-                                        height: 1.2,
-                                      ),
-                                    ),
-                                    const Spacer(),
-                                    if (v != null)
-                                      Container(
-                                        padding: const EdgeInsets.symmetric(
-                                          horizontal: 12,
-                                          vertical: 4,
+                                        (r?.name).orPlaceholder(n),
+                                        maxLines: 2,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: const TextStyle(
+                                          fontSize: 17,
+                                          fontWeight: FontWeight.w700,
+                                          height: 1.2,
                                         ),
-                                        decoration: BoxDecoration(
-                                          color: v.bg,
-                                          borderRadius: BorderRadius.circular(
-                                            99,
+                                      ),
+                                      const Spacer(),
+                                      if (v != null)
+                                        Container(
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 12,
+                                            vertical: 4,
+                                          ),
+                                          decoration: BoxDecoration(
+                                            color: v.bg,
+                                            borderRadius: BorderRadius.circular(
+                                              99,
+                                            ),
+                                          ),
+                                          child: Text(
+                                            '${v.icon} ${v.label}',
+                                            style: TextStyle(
+                                              color: v.color,
+                                              fontWeight: FontWeight.w700,
+                                              fontSize: 14,
+                                            ),
                                           ),
                                         ),
-                                        child: Text(
-                                          '${v.icon} ${v.label}',
-                                          style: TextStyle(
-                                            color: v.color,
-                                            fontWeight: FontWeight.w700,
-                                            fontSize: 14,
-                                          ),
-                                        ),
-                                      ),
-                                  ],
+                                    ],
+                                  ),
                                 ),
                               ),
                             ),
                           ),
-                        ),
-                      );
-                    }),
-                  ],
+                        );
+                      }),
+                    ],
+                  ),
                 ),
               ),
             ],
@@ -609,33 +646,48 @@ class _ChipTickerState extends State<_ChipTicker>
   Widget build(BuildContext context) => Semantics(
     label: _texts.join(', '),
     child: ExcludeSemantics(
-      child: SizedBox(
-        height: 44,
-        child: ListView.builder(
-          controller: _scroll,
-          scrollDirection: Axis.horizontal,
-          physics: const NeverScrollableScrollPhysics(),
-          itemBuilder: (_, i) => Padding(
-            padding: const EdgeInsets.only(right: 8),
-            child: Center(
-              child: Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 14,
-                  vertical: 8,
-                ),
-                decoration: BoxDecoration(
-                  color: AppColors.okBg,
-                  borderRadius: BorderRadius.circular(99),
-                  border: Border.all(
-                    color: AppColors.ok.withValues(alpha: 0.35),
+      // Soft edges so chips glide in and out instead of popping at the border.
+      child: ShaderMask(
+        shaderCallback: (bounds) => const LinearGradient(
+          begin: Alignment.centerLeft,
+          end: Alignment.centerRight,
+          colors: [
+            Colors.transparent,
+            Colors.white,
+            Colors.white,
+            Colors.transparent,
+          ],
+          stops: [0.0, 0.12, 0.88, 1.0],
+        ).createShader(bounds),
+        blendMode: BlendMode.dstIn,
+        child: SizedBox(
+          height: 44,
+          child: ListView.builder(
+            controller: _scroll,
+            scrollDirection: Axis.horizontal,
+            physics: const NeverScrollableScrollPhysics(),
+            itemBuilder: (_, i) => Padding(
+              padding: const EdgeInsets.only(right: 8),
+              child: Center(
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 8,
                   ),
-                ),
-                child: Text(
-                  _texts[i % _texts.length],
-                  style: const TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w700,
-                    color: AppColors.ink,
+                  decoration: BoxDecoration(
+                    color: AppColors.okBg,
+                    borderRadius: BorderRadius.circular(99),
+                    border: Border.all(
+                      color: AppColors.ok.withValues(alpha: 0.35),
+                    ),
+                  ),
+                  child: Text(
+                    _texts[i % _texts.length],
+                    style: const TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.ink,
+                    ),
                   ),
                 ),
               ),

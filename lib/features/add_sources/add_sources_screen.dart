@@ -63,6 +63,7 @@ class _AddSourcesScreenState extends State<AddSourcesScreen> {
     final p = context.watch<CheckProvider>();
     final loading = p.state == CheckState.loading;
     final text = Theme.of(context).textTheme;
+    final pad = pagePadding(context, top: 12, bottom: 32);
     return PopScope(
       canPop: !loading,
       child: Scaffold(
@@ -70,183 +71,231 @@ class _AddSourcesScreenState extends State<AddSourcesScreen> {
           children: [
             GlowBackground(
               child: SafeArea(
+                bottom: false,
                 child: ListView(
-                  padding: pagePadding(context, top: 12, bottom: 32),
+                  // Thumbnail strip reaches the screen edges; everything else carries the side margin.
+                  padding: pad.copyWith(left: 0, right: 0),
                   children: [
-                    Align(
-                      alignment: Alignment.centerLeft,
-                      child: IconButton.filledTonal(
-                        onPressed: () => Navigator.pop(context),
-                        icon: const Icon(Icons.arrow_back, size: 26),
-                        style: IconButton.styleFrom(
-                          minimumSize: const Size(48, 48),
-                          backgroundColor: Colors.white,
-                          side: const BorderSide(color: AppColors.border),
-                        ),
-                        tooltip: 'Back',
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    Text(
-                      S.addTitle,
-                      style: text.headlineMedium?.copyWith(
-                        fontWeight: FontWeight.w800,
-                        fontSize: 28,
-                      ),
-                    ),
-                    const SizedBox(height: 16),
-                    BigButton(
-                      icon: Icons.photo_camera,
-                      label: S.takePhoto,
-                      onPressed: () => _pick(context, ImageSource.camera),
-                    ),
-                    const SizedBox(height: 10),
-                    BigButton(
-                      icon: Icons.photo_library,
-                      label: S.gallery,
-                      filled: false,
-                      onPressed: () => _pick(context, ImageSource.gallery),
-                    ),
-                    const SizedBox(height: 16),
-                    const SizedBox(height: 8),
-                    const Text(
-                      S.multiTip,
-                      style: TextStyle(fontSize: 15, color: AppColors.muted),
-                    ),
-                    const SizedBox(height: 16),
-                    if (p.images.isNotEmpty) ...[
-                      Container(
-                        height: 220,
-                        decoration: BoxDecoration(
-                          color: Colors.white,
-                          borderRadius: BorderRadius.circular(20),
-                          border: Border.all(color: AppColors.border),
-                        ),
-                        clipBehavior: Clip.antiAlias,
-                        child: ScanLine(
-                          child: SizedBox.expand(
-                            child: Image.memory(
-                              p.images.first,
-                              fit: BoxFit.contain,
+                    Padding(
+                      padding: EdgeInsets.symmetric(horizontal: pad.left),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Align(
+                            alignment: Alignment.centerLeft,
+                            child: IconButton.filledTonal(
+                              onPressed: () => Navigator.pop(context),
+                              icon: const Icon(Icons.arrow_back, size: 26),
+                              style: IconButton.styleFrom(
+                                minimumSize: const Size(48, 48),
+                                backgroundColor: Colors.white,
+                                side: const BorderSide(color: AppColors.border),
+                              ),
+                              tooltip: 'Back',
                             ),
                           ),
-                        ),
+                          const SizedBox(height: 12),
+                          Text(
+                            S.addTitle,
+                            style: text.headlineMedium?.copyWith(
+                              fontWeight: FontWeight.w800,
+                              fontSize: 28,
+                            ),
+                          ),
+                          const SizedBox(height: 16),
+                          BigButton(
+                            icon: Icons.photo_camera,
+                            label: S.takePhoto,
+                            onPressed: () => _pick(context, ImageSource.camera),
+                          ),
+                          const SizedBox(height: 10),
+                          BigButton(
+                            icon: Icons.photo_library,
+                            label: S.gallery,
+                            filled: false,
+                            onPressed: () =>
+                                _pick(context, ImageSource.gallery),
+                          ),
+                          const SizedBox(height: 16),
+                          const SizedBox(height: 8),
+                          const Text(
+                            S.multiTip,
+                            style: TextStyle(
+                              fontSize: 15,
+                              color: AppColors.muted,
+                            ),
+                          ),
+                          const SizedBox(height: 16),
+                        ],
                       ),
-                      const SizedBox(height: 10),
-                      SizedBox(
-                        height: 72,
-                        child: ListView(
-                          scrollDirection: Axis.horizontal,
+                    ),
+                    if (p.images.isNotEmpty) ...[
+                      Padding(
+                        padding: EdgeInsets.symmetric(horizontal: pad.left),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
-                            for (final (i, b) in p.images.indexed)
-                              Container(
-                                width: 72,
-                                margin: const EdgeInsets.only(right: 8),
-                                decoration: BoxDecoration(
-                                  borderRadius: BorderRadius.circular(14),
-                                  border: Border.all(color: AppColors.border),
-                                ),
-                                clipBehavior: Clip.antiAlias,
-                                child: Stack(
-                                  fit: StackFit.expand,
-                                  children: [
-                                    Image.memory(b, fit: BoxFit.cover),
-                                    Positioned(
-                                      top: 0,
-                                      right: 0,
-                                      child: GestureDetector(
-                                        onTap: () => p.removeImage(i),
-                                        child: Container(
-                                          padding: const EdgeInsets.all(4),
-                                          color: AppColors.ink.withValues(
-                                            alpha: 0.6,
-                                          ),
-                                          child: const Icon(
-                                            Icons.close,
-                                            size: 16,
-                                            color: Colors.white,
-                                          ),
-                                        ),
-                                      ),
-                                    ),
-                                  ],
+                            Container(
+                              height: 220,
+                              decoration: BoxDecoration(
+                                color: Colors.white,
+                                borderRadius: BorderRadius.circular(20),
+                                border: Border.all(color: AppColors.border),
+                              ),
+                              clipBehavior: Clip.antiAlias,
+                              child: ScanLine(
+                                child: SizedBox.expand(
+                                  child: Image.memory(
+                                    p.images.first,
+                                    fit: BoxFit.contain,
+                                  ),
                                 ),
                               ),
-                            if (p.images.length < CheckProvider.maxImages)
-                              InkWell(
-                                onTap: () =>
-                                    _pick(context, ImageSource.gallery),
-                                borderRadius: BorderRadius.circular(14),
-                                child: Container(
+                            ),
+                            const SizedBox(height: 10),
+                          ],
+                        ),
+                      ),
+                      SizedBox(
+                        height: 72,
+                        // Fade the end edge so users can tell the row scrolls.
+                        child: ShaderMask(
+                          shaderCallback: (bounds) => const LinearGradient(
+                            begin: Alignment.centerLeft,
+                            end: Alignment.centerRight,
+                            colors: [
+                              Colors.white,
+                              Colors.white,
+                              Colors.white,
+                              Colors.transparent,
+                            ],
+                            stops: [0.0, 0.0, 0.88, 1.0],
+                          ).createShader(bounds),
+                          blendMode: BlendMode.dstIn,
+                          child: ListView(
+                            scrollDirection: Axis.horizontal,
+                            padding: EdgeInsets.symmetric(horizontal: pad.left),
+                            children: [
+                              for (final (i, b) in p.images.indexed)
+                                Container(
                                   width: 72,
+                                  margin: const EdgeInsets.only(right: 8),
                                   decoration: BoxDecoration(
                                     borderRadius: BorderRadius.circular(14),
                                     border: Border.all(color: AppColors.border),
                                   ),
-                                  // Shrinks instead of overflowing the fixed 72px tile at large font scales.
-                                  child: const FittedBox(
-                                    fit: BoxFit.scaleDown,
-                                    child: Column(
-                                      mainAxisAlignment:
-                                          MainAxisAlignment.center,
-                                      children: [
-                                        Icon(
-                                          Icons.add_photo_alternate_outlined,
+                                  clipBehavior: Clip.antiAlias,
+                                  child: Stack(
+                                    fit: StackFit.expand,
+                                    children: [
+                                      Image.memory(b, fit: BoxFit.cover),
+                                      Positioned(
+                                        top: 0,
+                                        right: 0,
+                                        child: GestureDetector(
+                                          onTap: () => p.removeImage(i),
+                                          child: Container(
+                                            padding: const EdgeInsets.all(4),
+                                            color: AppColors.ink.withValues(
+                                              alpha: 0.6,
+                                            ),
+                                            child: const Icon(
+                                              Icons.close,
+                                              size: 16,
+                                              color: Colors.white,
+                                            ),
+                                          ),
                                         ),
-                                        Text(
-                                          S.addSide,
-                                          style: TextStyle(fontSize: 12),
-                                        ),
-                                      ],
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              if (p.images.length < CheckProvider.maxImages)
+                                InkWell(
+                                  onTap: () =>
+                                      _pick(context, ImageSource.gallery),
+                                  borderRadius: BorderRadius.circular(14),
+                                  child: Container(
+                                    width: 72,
+                                    decoration: BoxDecoration(
+                                      borderRadius: BorderRadius.circular(14),
+                                      border: Border.all(
+                                        color: AppColors.border,
+                                      ),
+                                    ),
+                                    // Shrinks instead of overflowing the fixed 72px tile at large font scales.
+                                    child: const FittedBox(
+                                      fit: BoxFit.scaleDown,
+                                      child: Column(
+                                        mainAxisAlignment:
+                                            MainAxisAlignment.center,
+                                        children: [
+                                          Icon(
+                                            Icons.add_photo_alternate_outlined,
+                                          ),
+                                          Text(
+                                            S.addSide,
+                                            style: TextStyle(fontSize: 12),
+                                          ),
+                                        ],
+                                      ),
                                     ),
                                   ),
                                 ),
-                              ),
-                          ],
+                            ],
+                          ),
                         ),
                       ),
                     ],
-                    const SizedBox(height: 16),
-                    AppCard(
-                      color: AppColors.surface,
-                      child: const Text(
-                        '💡 ${S.tip}',
-                        style: TextStyle(fontSize: 17),
-                      ),
-                    ),
-                    if (p.state == CheckState.error) ...[
-                      AppCard(
-                        color: AppColors.problemBg,
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            const Text(
-                              '❗ ${S.errorTitle}',
-                              style: TextStyle(
-                                fontSize: 18,
-                                fontWeight: FontWeight.w800,
-                                color: AppColors.problem,
+                    Padding(
+                      padding: EdgeInsets.symmetric(horizontal: pad.left),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          const SizedBox(height: 16),
+                          AppCard(
+                            color: AppColors.surface,
+                            child: const Text(
+                              '💡 ${S.tip}',
+                              style: TextStyle(fontSize: 17),
+                            ),
+                          ),
+                          if (p.state == CheckState.error) ...[
+                            AppCard(
+                              color: AppColors.problemBg,
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  const Text(
+                                    '❗ ${S.errorTitle}',
+                                    style: TextStyle(
+                                      fontSize: 18,
+                                      fontWeight: FontWeight.w800,
+                                      color: AppColors.problem,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 6),
+                                  Text(
+                                    p.error ?? '',
+                                    style: const TextStyle(fontSize: 16),
+                                  ),
+                                ],
                               ),
                             ),
-                            const SizedBox(height: 6),
-                            Text(
-                              p.error ?? '',
-                              style: const TextStyle(fontSize: 16),
-                            ),
                           ],
-                        ),
+                          BigButton(
+                            icon: p.state == CheckState.error
+                                ? Icons.refresh
+                                : Icons.auto_awesome,
+                            label: p.state == CheckState.error
+                                ? AppStrings.retry
+                                : S.run,
+                            onPressed: p.images.isEmpty || loading
+                                ? null
+                                : () => _run(context),
+                          ),
+                        ],
                       ),
-                    ],
-                    BigButton(
-                      icon: p.state == CheckState.error
-                          ? Icons.refresh
-                          : Icons.auto_awesome,
-                      label: p.state == CheckState.error
-                          ? AppStrings.retry
-                          : S.run,
-                      onPressed: p.images.isEmpty || loading
-                          ? null
-                          : () => _run(context),
                     ),
                   ],
                 ),
