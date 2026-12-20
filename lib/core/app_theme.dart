@@ -51,6 +51,9 @@ ThemeData buildAppTheme() {
     scaffoldBackgroundColor: AppColors.bg,
     textTheme: text,
     dividerColor: AppColors.border,
+    pageTransitionsTheme: const PageTransitionsTheme(
+      builders: {TargetPlatform.android: FadeForwardsPageTransitionsBuilder()},
+    ),
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
         backgroundColor: AppColors.cta,

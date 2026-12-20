@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
@@ -52,7 +54,8 @@ class ReportScreen extends StatelessWidget {
                   style: TextStyle(fontSize: 18),
                 )
               else
-                ..._body(context, r),
+                for (final (i, w) in _body(context, r).indexed)
+                  w is SizedBox ? w : _Entrance(index: i, child: w),
             ],
           ),
         ),
@@ -78,34 +81,39 @@ class ReportScreen extends StatelessWidget {
           color: v.bg,
           borderRadius: BorderRadius.circular(24),
         ),
-        child: Row(
-          children: [
-            ScoreRing(score: r.score, color: v.color),
-            const SizedBox(width: 16),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    '${v.icon} ${v.label}',
-                    style: TextStyle(
-                      fontSize: 26,
-                      fontWeight: FontWeight.w800,
-                      color: v.color,
+        child: TweenAnimationBuilder<double>(
+          tween: Tween(begin: 0, end: r.score.toDouble()),
+          duration: const Duration(milliseconds: 700),
+          curve: Curves.easeOutCubic,
+          builder: (context, t, _) => Row(
+            children: [
+              ScoreRing(score: t.round(), color: v.color),
+              const SizedBox(width: 16),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      '${v.icon} ${v.label}',
+                      style: TextStyle(
+                        fontSize: 26,
+                        fontWeight: FontWeight.w800,
+                        color: v.color,
+                      ),
                     ),
-                  ),
-                  Text(
-                    '${r.score} ${S.outOf}',
-                    style: TextStyle(
-                      color: v.color,
-                      fontWeight: FontWeight.w600,
-                      fontSize: 18,
+                    Text(
+                      '${t.round()} ${S.outOf}',
+                      style: TextStyle(
+                        color: v.color,
+                        fontWeight: FontWeight.w600,
+                        fontSize: 18,
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
       const SizedBox(height: 14),
@@ -471,6 +479,63 @@ class ReportScreen extends StatelessWidget {
 // ═══════════════════════════════════════════════════════════════════════════
 // WIDGETS
 // ═══════════════════════════════════════════════════════════════════════════
+
+/// Fades + slides its child in once, staggered by [index] (delay capped).
+class _Entrance extends StatefulWidget {
+  const _Entrance({required this.index, required this.child});
+  final int index;
+  final Widget child;
+
+  @override
+  State<_Entrance> createState() => _EntranceState();
+}
+
+class _EntranceState extends State<_Entrance>
+    with SingleTickerProviderStateMixin, AutomaticKeepAliveClientMixin {
+  late final _c = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 350),
+  );
+  late final _a = CurvedAnimation(parent: _c, curve: Curves.easeOutCubic);
+  Timer? _t;
+
+  // Keep State when scrolled off-screen so the entrance never replays.
+  @override
+  bool get wantKeepAlive => true;
+
+  @override
+  void initState() {
+    super.initState();
+    _t = Timer(Duration(milliseconds: 60 * widget.index.clamp(0, 8)), () {
+      if (mounted) _c.forward();
+    });
+  }
+
+  @override
+  void dispose() {
+    _t?.cancel();
+    _a.dispose();
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    super.build(context);
+    if (MediaQuery.disableAnimationsOf(context)) return widget.child;
+    final a = _a;
+    return FadeTransition(
+      opacity: a,
+      child: SlideTransition(
+        position: Tween(
+          begin: const Offset(0, 16 / 120),
+          end: Offset.zero,
+        ).animate(a),
+        child: widget.child,
+      ),
+    );
+  }
+}
 
 const _typeIcon = {
   'recall': '🚨',
