@@ -8,26 +8,19 @@ import 'app_theme.dart';
 
 /// Verdict -> colours/icon/label (never colour alone: icon + word too).
 class VerdictStyle {
-  const VerdictStyle(this.color, this.bg, this.icon, this.label);
+  const VerdictStyle(this.color, this.bg, this.label);
   final Color color;
   final Color bg;
-  final String icon;
   final String label;
 
   static VerdictStyle of(String v) => switch (v) {
-    'ok' => const VerdictStyle(AppColors.ok, AppColors.okBg, '🟢', S.ok),
+    'ok' => const VerdictStyle(AppColors.ok, AppColors.okBg, S.ok),
     'problem' => const VerdictStyle(
       AppColors.problem,
       AppColors.problemBg,
-      '🔴',
       S.problem,
     ),
-    _ => const VerdictStyle(
-      AppColors.careful,
-      AppColors.carefulBg,
-      '🟡',
-      S.careful,
-    ),
+    _ => const VerdictStyle(AppColors.careful, AppColors.carefulBg, S.careful),
   };
 }
 

@@ -339,7 +339,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                             ),
                                           ),
                                           child: Text(
-                                            '${v.icon} ${v.label}',
+                                            v.label,
                                             style: TextStyle(
                                               color: v.color,
                                               fontWeight: FontWeight.w700,

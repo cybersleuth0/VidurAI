@@ -11,7 +11,12 @@ import android.content.pm.ServiceInfo
 import android.graphics.Bitmap
 import android.graphics.Color
 import android.graphics.PixelFormat
+import android.animation.ValueAnimator
 import android.graphics.Typeface
+import android.text.SpannableString
+import android.text.Spanned
+import android.text.TextPaint
+import android.text.style.MetricAffectingSpan
 import android.graphics.drawable.GradientDrawable
 import android.hardware.display.DisplayManager
 import android.hardware.display.VirtualDisplay
@@ -53,6 +58,33 @@ class BubbleService : Service() {
     private var bubble: TextView? = null
     private var card: View? = null
     private var busy = false
+    private var dots: ValueAnimator? = null
+
+    /// "• • •" bouncing one after another (wave); stops itself once busy clears.
+    private fun startDots() {
+        dots?.cancel()
+        val h = dp(5)
+        dots = ValueAnimator.ofFloat(0f, 4f).apply { // 3 bounces + 1 beat rest
+            duration = 1200; repeatCount = ValueAnimator.INFINITE
+            interpolator = android.view.animation.LinearInterpolator()
+            addUpdateListener { a ->
+                if (!busy) { a.cancel(); return@addUpdateListener }
+                val t = a.animatedValue as Float
+                val txt = SpannableString("• • •")
+                for (k in 0..2) {
+                    val local = t - k
+                    val up = if (local in 0f..1f) (h * Math.sin(local * Math.PI)).toInt() else 0
+                    txt.setSpan(object : MetricAffectingSpan() {
+                        override fun updateDrawState(tp: TextPaint) { tp.baselineShift -= up }
+                        override fun updateMeasureState(tp: TextPaint) { tp.baselineShift -= up }
+                    }, k * 2, k * 2 + 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                }
+                bubble?.text = txt
+            }
+            start()
+        }
+    }
+
     // Pre-tap frame (bg thread only): fallback when a static screen emits no new frame after hiding the bubble.
     private var stale: Image? = null
     private var count = 0 // captures in this guided session
@@ -145,9 +177,13 @@ class BubbleService : Service() {
     @SuppressLint("ClickableViewAccessibility")
     private fun addBubble() {
         val b = TextView(this).apply {
-            text = "V"; textSize = 22f; setTextColor(Color.WHITE)
+            text = "✦"; textSize = 26f; setTextColor(Color.WHITE)
             setTypeface(null, Typeface.BOLD); gravity = Gravity.CENTER
-            background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(INK) }
+            // same blue→indigo→orange as the app's gradient button (widgets.dart)
+            background = GradientDrawable(
+                GradientDrawable.Orientation.TL_BR,
+                intArrayOf(0xFF2563EB.toInt(), 0xFF6366F1.toInt(), 0xFFF97316.toInt()),
+            ).apply { shape = GradientDrawable.OVAL }
             elevation = dp(6).toFloat()
         }
         val lp = params(dp(56), dp(56), Gravity.TOP or Gravity.START).apply { x = dp(12); y = dp(260) }
@@ -174,7 +210,7 @@ class BubbleService : Service() {
         removeCard()
         val reader = ReaderService.instance
         if (reader == null) { captureScreen(); return }
-        bubble?.text = "…" // reading the page; stays visible (not a screenshot)
+        startDots() // reading the page; stays visible (not a screenshot)
         Thread {
             val text = try { reader.readPage() } catch (e: Exception) { Log.d("VidurAI", "read failed: $e"); null }
             Log.d("VidurAI", "page text ${text?.length}")
@@ -199,7 +235,7 @@ class BubbleService : Service() {
             val bytes = try { latestPng(useStale = attempt >= 8) } catch (e: Exception) { null }
             main.post {
                 if (bytes == null && attempt < 8) { main.postDelayed({ grab(attempt + 1) }, 100); return@post }
-                bubble?.apply { visibility = View.VISIBLE; text = "…" }
+                bubble?.visibility = View.VISIBLE; startDots()
                 if (bytes == null) { showCard("error", 0, listOf("Could not read the screen. Try again.")); return@post }
                 val ch = MainActivity.channel
                 if (ch == null) showCard("error", 0, listOf("Open VidurAI first"))
@@ -234,9 +270,9 @@ class BubbleService : Service() {
             bubble?.apply { visibility = View.VISIBLE; text = label() }
             removeCard()
             val (color, label) = when (verdict) {
-                "ok" -> OK to "🟢 Looks OK"
-                "careful" -> CAREFUL to "🟠 Be careful"
-                "problem" -> PROBLEM to "🔴 Problems found"
+                "ok" -> OK to "Good to buy"
+                "careful" -> CAREFUL to "Think twice"
+                "problem" -> PROBLEM to "Don't buy yet"
                 else -> INK to "VidurAI"
             }
             val box = LinearLayout(this).apply {
@@ -269,13 +305,13 @@ class BubbleService : Service() {
         }
     }
 
-    private fun label() = if (count > 0) "V·$count" else "V"
+    private fun label() = if (count > 0) "✦·$count" else "✦"
 
     /// Closes any card and tells Dart to drop the session.
     private fun reset() {
         count = 0
         removeCard()
-        bubble?.text = "V"
+        bubble?.text = "✦"
         MainActivity.channel?.invokeMethod("onReset", null)
     }
 
@@ -324,6 +360,7 @@ class BubbleService : Service() {
     }
 
     override fun onDestroy() {
+        dots?.cancel()
         instance = null
         removeCard()
         bubble?.let { runCatching { wm.removeView(it) } }

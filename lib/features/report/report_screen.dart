@@ -94,7 +94,7 @@ class ReportScreen extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      '${v.icon} ${v.label}',
+                      v.label,
                       style: TextStyle(
                         fontSize: 26,
                         fontWeight: FontWeight.w800,

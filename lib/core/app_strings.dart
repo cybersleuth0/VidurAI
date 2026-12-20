@@ -85,9 +85,9 @@ class S {
   static const errScreen = 'Something went wrong on this screen.';
   static const maxShared = 'Only the first 3 screenshots are used.';
   static const errorTitle = "Couldn't check this product";
-  static const ok = 'Looks OK';
-  static const careful = 'Be careful';
-  static const problem = 'Problems found';
+  static const ok = 'Good to buy';
+  static const careful = 'Think twice';
+  static const problem = "Don't buy yet";
   static const proven = 'Proven';
   static const conflict = 'Conflict';
   static const missing = 'Missing';
