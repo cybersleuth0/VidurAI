@@ -3,7 +3,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vidurai/core/app_strings.dart';
-import 'package:vidurai/features/analysis/data/app_error.dart';
+import 'package:vidurai/repository/app_error.dart';
 import 'package:vidurai/features/analysis/data/text_check_service.dart';
 
 void main() {

@@ -15,8 +15,8 @@ import '../../core/app_strings.dart';
 import '../../core/app_theme.dart';
 import '../../core/widgets.dart';
 import '../add_sources/check_provider.dart';
-import '../analysis/data/app_error.dart';
-import '../analysis/data/product_repository.dart' show firstUrl;
+import '../../repository/app_error.dart';
+import '../../repository/product_repository.dart' show firstUrl;
 import '../overlay/overlay_service.dart';
 
 // ═══════════════════════════════════════════════════════════════════════════

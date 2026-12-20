@@ -3,8 +3,8 @@ import 'package:flutter/services.dart';
 
 import '../../core/app_strings.dart';
 import '../../core/string_x.dart';
-import '../analysis/data/app_error.dart';
-import '../analysis/data/product_repository.dart';
+import '../../repository/app_error.dart';
+import '../../repository/product_repository.dart';
 import 'guide.dart';
 
 // ═══════════════════════════════════════════════════════════════════════════

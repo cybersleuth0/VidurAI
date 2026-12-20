@@ -3,9 +3,9 @@ import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 
-import '../../../core/app_strings.dart';
+import '../core/app_strings.dart';
 import 'gemini_service.dart' show LinkUnreadableException;
-import 'text_check_service.dart' show NoLabelTextException;
+import '../features/analysis/data/text_check_service.dart' show NoLabelTextException;
 
 /// Any error -> one short user-safe message. The raw error is only logged, never returned.
 String friendlyError(Object e, [StackTrace? st]) {

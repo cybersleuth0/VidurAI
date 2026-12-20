@@ -3,9 +3,9 @@ import 'dart:io';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:vidurai/features/analysis/data/gemini_service.dart';
-import 'package:vidurai/features/analysis/data/product_repository.dart';
-import 'package:vidurai/features/analysis/data/research_service.dart';
+import 'package:vidurai/repository/gemini_service.dart';
+import 'package:vidurai/repository/product_repository.dart';
+import 'package:vidurai/repository/research_service.dart';
 import 'package:vidurai/features/analysis/data/text_check_service.dart';
 
 class _NoText implements TextCheckService {

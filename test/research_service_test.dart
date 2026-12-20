@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:vidurai/features/analysis/data/research_service.dart';
+import 'package:vidurai/repository/research_service.dart';
 
 void main() {
   group('productQueryFromShare', () {

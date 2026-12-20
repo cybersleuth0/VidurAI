@@ -3,13 +3,13 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
-import '../models/product_report.dart';
+import '../features/analysis/models/product_report.dart';
 import 'gemini_service.dart';
 import 'research_service.dart';
-import 'rules_engine.dart';
-import 'text_check_service.dart';
+import '../features/analysis/data/rules_engine.dart';
+import '../features/analysis/data/text_check_service.dart';
 
-export 'text_check_service.dart' show NoLabelTextException;
+export '../features/analysis/data/text_check_service.dart' show NoLabelTextException;
 
 /// First http(s) URL in shared text (Amazon: "name + amzn.in/..", Flipkart: "dl.flipkart.com/.."), or null.
 String? firstUrl(String text) =>
